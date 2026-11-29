@@ -3,45 +3,50 @@
 // light and ink for text, line for line art, leaf for botanicals, tape for masking tape.
 window.LOOKS = {
   pink: {
-    name: "Pink", feel: "Hot pink, black and white",
-    palettes: [{ name: "Hot pink", bg: "#e5126b", bgPaper: "#e5126b", cream: "#fff4f8", taupe: "#ffd1e3", grey: "#f3e8ec", white: "#ffffff", sticky: "#ffe066", dark: "#161616", accent: "#161616", light: "#ffffff", ink: "#161616", line: "#ffffff", leaf: "#ffc2da", tape: "#ffd1e3" }],
-    grade: { bwShare: 0.55, contrast: 0.08, desat: 0.1 },
-    doodle: ["#ffffff"], comps: ["collage"], compWeights: [1],
-    cards: ["whiteCond", "creamSerif", "darkItalic", "taupeCaps"], strips: ["darkSerif", "label", "whiteSerif", "accentCaps"],
-    titles: ["poster", "editorial"], frames: { white: 0.45, polaroid: 0.1 }, pins: 0.2, tape: 0.3, art: 0.8
+    name: "Blush", feel: "Soft blush, cream and black ink",
+    palettes: [{ name: "Blush", bg: "#ead2d3", bgPaper: "#efdcdc", cream: "#fffaf7", taupe: "#e3c3c4", grey: "#f1e8e6", white: "#ffffff", sticky: "#f7e4e2", dark: "#2a1f20", accent: "#9c5a63", light: "#fffaf7", ink: "#2a1f20", line: "#5e3f43", leaf: "#c9a0a4", tape: "#f3e1dc" }],
+    grade: { bwShare: 0.45, contrast: 0.05, desat: 0.08, warm: 0.03 },
+    doodle: ["#5e3f43"], comps: ["collage"], compWeights: [1],
+    cards: ["whiteCond", "creamSerif", "darkItalic", "taupeCaps"], strips: ["darkSerif", "label", "whiteSerif", "tornBold"],
+    titles: ["editorial", "harvest"], frames: { white: 0.45, polaroid: 0.1 }, pins: 0.1, tape: 0.3, art: 0.8
   },
+
   cobalt: {
-    name: "Cobalt", feel: "Cobalt blue and sunshine",
-    palettes: [{ name: "Cobalt", bg: "#1f3fbf", bgPaper: "#1f3fbf", cream: "#f7f3ea", taupe: "#dfe6ff", grey: "#eef0f7", white: "#ffffff", sticky: "#ffcc33", dark: "#0d1a4f", accent: "#ffcc33", light: "#ffffff", ink: "#111111", line: "#ffffff", leaf: "#9db4ff", tape: "#f2e6c9" }],
-    grade: { bwShare: 0.35, contrast: 0.06 },
-    doodle: ["#ffffff"], comps: ["booth"], compWeights: [1],
-    cards: ["sticky", "creamSerif", "whiteCond", "greyType"], strips: ["accentCaps", "label", "whiteSerif", "tornBold"],
-    titles: ["script"], frames: { white: 0.4, polaroid: 0.2 }, pins: 0.2, tape: 0.4, art: 0.8
+    name: "Cool Blue", feel: "Icy blue, navy and white",
+    palettes: [{ name: "Cool blue", bg: "#d6e3ec", bgPaper: "#dde8ef", cream: "#f8fafb", taupe: "#c3d3df", grey: "#e7edf1", white: "#ffffff", sticky: "#eef3f6", dark: "#1f3046", accent: "#1f3046", light: "#ffffff", ink: "#17212d", line: "#1f3046", leaf: "#9fb3c4", tape: "#e9eef1" }],
+    grade: { bwShare: 0.4, contrast: 0.05, desat: 0.06 },
+    doodle: ["#1f3046"], comps: ["booth"], compWeights: [1],
+    cards: ["whiteCond", "creamSerif", "greyType", "darkItalic"], strips: ["darkSerif", "label", "whiteSerif", "tornBold"],
+    titles: ["script"], frames: { white: 0.4, polaroid: 0.2 }, pins: 0.1, tape: 0.4, art: 0.8
   },
+
   emerald: {
-    name: "Emerald", feel: "Deep green, cream and gold",
-    palettes: [{ name: "Emerald", bg: "#0f5c45", bgPaper: "#0f5c45", cream: "#f6f0e2", taupe: "#e6dcc3", grey: "#ece7dc", white: "#fbf8f1", sticky: "#efe2c2", dark: "#08342a", accent: "#d9b45b", light: "#f6f0e2", ink: "#1b1b1b", line: "#d9b45b", leaf: "#7fb39a", tape: "#efe2c2" }],
-    grade: { warm: 0.08, bwShare: 0.2, desat: 0.08 },
-    doodle: ["#f6f0e2"], comps: ["arches"], compWeights: [1],
-    cards: ["creamSerif", "taupeCaps", "greyType", "scriptCard"], strips: ["accentItalic", "whiteSerif", "tornBold"],
+    name: "Olive", feel: "Olive, cream and gold",
+    palettes: [{ name: "Olive", bg: "#5b6146", bgPaper: "#5b6146", cream: "#f4efe2", taupe: "#ddd4bd", grey: "#e7e3d8", white: "#fbf8f1", sticky: "#efe6cc", dark: "#30331f", accent: "#c8a862", light: "#f4efe2", ink: "#1f2116", line: "#e3d3a6", leaf: "#a9b08a", tape: "#ece2c6" }],
+    grade: { warm: 0.06, bwShare: 0.25, desat: 0.08 },
+    doodle: ["#f4efe2"], comps: ["arches"], compWeights: [1],
+    cards: ["creamSerif", "taupeCaps", "greyType", "scriptCard"], strips: ["whiteSerif", "tornBold", "label"],
     titles: ["editorial"], frames: { white: 0.3, polaroid: 0 }, pins: 0, tape: 0.2, art: 1
   },
+
   cherry: {
-    name: "Cherry", feel: "Cherry red and cream",
-    palettes: [{ name: "Cherry", bg: "#b3122e", bgPaper: "#b3122e", cream: "#fff5ee", taupe: "#f5d9c9", grey: "#f1e6e2", white: "#ffffff", sticky: "#ffd6dc", dark: "#2a0a10", accent: "#2a0a10", light: "#fff5ee", ink: "#1c1414", line: "#fff5ee", leaf: "#ff9aa9", tape: "#f5d9c9" }],
-    grade: { bwShare: 0.45, contrast: 0.06, warm: 0.05 },
-    doodle: ["#fff5ee"], comps: ["scrapbook"], compWeights: [1],
-    cards: ["creamSerif", "lined", "whiteCond", "greyType"], strips: ["darkSerif", "whiteSerif", "label", "tape"],
-    titles: ["script"], frames: { white: 0.5, polaroid: 0.4 }, pins: 0.2, tape: 0.5, art: 1
+    name: "Plum Noir", feel: "Deep plum, cream and rose gold",
+    palettes: [{ name: "Plum noir", bg: "#3b2531", bgPaper: "#3b2531", cream: "#f6eee8", taupe: "#e2cfc6", grey: "#ece4df", white: "#fffaf6", sticky: "#f1ddd8", dark: "#1f141a", accent: "#c79a8e", light: "#f6eee8", ink: "#24171d", line: "#e6cfc4", leaf: "#a7838a", tape: "#eadbd0" }],
+    grade: { bwShare: 0.45, contrast: 0.05, warm: 0.04 },
+    doodle: ["#f6eee8"], comps: ["scrapbook"], compWeights: [1],
+    cards: ["creamSerif", "lined", "whiteCond", "greyType"], strips: ["whiteSerif", "tornBold", "label", "tape"],
+    titles: ["script"], frames: { white: 0.5, polaroid: 0.4 }, pins: 0.1, tape: 0.5, art: 1
   },
+
   sunshine: {
-    name: "Sunshine", feel: "Sunny yellow and bold black",
-    palettes: [{ name: "Sunshine", bg: "#f7c531", bgPaper: "#f7c531", cream: "#fffaf0", taupe: "#fde9a8", grey: "#f4efe2", white: "#ffffff", sticky: "#ffffff", dark: "#1d1d1d", accent: "#d9532b", light: "#ffffff", ink: "#1d1d1d", line: "#1d1d1d", leaf: "#5e8c4a", tape: "#fff3c4" }],
-    grade: { warm: 0.08, sat: 0.05, bwShare: 0.25 },
-    doodle: ["#1d1d1d"], comps: ["collage"], compWeights: [1],
-    cards: ["whiteCond", "creamSerif", "sticky", "darkItalic"], strips: ["darkSerif", "accentCaps", "label", "tornBold"],
-    titles: ["poster", "harvest"], frames: { white: 0.4, polaroid: 0.1 }, pins: 0.3, tape: 0.3, art: 0.8
+    name: "Black & White", feel: "White paper, black ink, every photo in black and white",
+    palettes: [{ name: "White", bg: "#f5f4f1", bgPaper: "#f5f4f1", cream: "#ffffff", taupe: "#e6e4e0", grey: "#dcdad6", white: "#ffffff", sticky: "#efede9", dark: "#141414", accent: "#141414", light: "#ffffff", ink: "#141414", line: "#141414", leaf: "#9a9994", tape: "#e7e5e0" }],
+    grade: { bwShare: 1, contrast: 0.08 },
+    doodle: ["#141414"], comps: ["collage"], compWeights: [1],
+    cards: ["whiteCond", "creamSerif", "darkItalic", "greyType"], strips: ["darkSerif", "label", "whiteSerif", "tornBold"],
+    titles: ["editorial", "harvest"], frames: { white: 0.4, polaroid: 0.1 }, pins: 0, tape: 0.3, art: 0.7
   },
+
   harvest: {
     name: "Old Money", feel: "Espresso, cream and quiet wealth",
     palettes: [
@@ -139,41 +144,40 @@ window.AREAS = {
 window.STYLES = [
   { key: "old-money", name: "Old Money", feel: "Espresso, cream and quiet wealth", look: "harvest", comp: "collage", pal: 0 },
   { key: "dear-diary", name: "Dear Diary", feel: "Striped paper, polaroids and line drawings", look: "harvest", comp: "scrapbook", pal: 1, bg: "stripes" },
-  { key: "pink-agenda", name: "Pink Agenda", feel: "Hot pink with black and white", look: "pink", comp: "collage", pal: 0 },
+  { key: "black-white", name: "Black & White", feel: "White paper, black ink, black and white photos", look: "sunshine", comp: "collage", pal: 0 },
   { key: "cover-girl", name: "Cover Girl", feel: "Your own magazine cover", look: "midnight", comp: "cover", pal: 0 },
-  { key: "cobalt-club", name: "Cobalt Club", feel: "Photo strips on cobalt blue", look: "cobalt", comp: "booth", pal: 0 },
-  { key: "emerald-city", name: "Emerald City", feel: "Arches on deep green and gold", look: "emerald", comp: "arches", pal: 0 },
-  { key: "cherry-on-top", name: "Cherry on Top", feel: "Polaroids on cherry red", look: "cherry", comp: "scrapbook", pal: 0 },
-  { key: "golden-hour", name: "Golden Hour", feel: "Sunny yellow, bold black type", look: "sunshine", comp: "collage", pal: 0 },
-  { key: "black-card", name: "Black Card", feel: "Black, gold and after-dark glamour", look: "midnight", comp: "collage", pal: 0 },
   { key: "soft-life", name: "Soft Life Era", feel: "Blush, cream and slow mornings", look: "softlife", comp: "scrapbook", pal: 0 },
   { key: "corner-office", name: "Corner Office", feel: "Crisp white, black ink, clean lines", look: "gallery", comp: "masonry", pal: 0 },
-  { key: "owambe", name: "Owambe", feel: "Terracotta, cobalt and big joy", look: "lagospop", comp: "booth", pal: 0 },
+  { key: "blush-hour", name: "Blush Hour", feel: "Soft blush with black ink", look: "pink", comp: "collage", pal: 0 },
+  { key: "black-card", name: "Black Card", feel: "Black, gold and after-dark glamour", look: "midnight", comp: "collage", pal: 0 },
+  { key: "cool-blue", name: "Cool Blue", feel: "Photo strips on icy blue and navy", look: "cobalt", comp: "booth", pal: 0 },
+  { key: "kraft-journal", name: "Kraft Journal", feel: "Brown paper, tape and typewriter", look: "harvest", comp: "scrapbook", pal: 2, bg: "kraft" },
+  { key: "olive-branch", name: "Olive Branch", feel: "Arches on olive, cream and gold", look: "emerald", comp: "arches", pal: 0 },
   { key: "front-page", name: "Front Page", feel: "Bold headline, big colour photo", look: "gallery", comp: "cover", pal: 1 },
-  { key: "kraft-journal", name: "Kraft Journal", feel: "Brown paper, tape and typewriter", look: "harvest", comp: "scrapbook", pal: 2, bg: "kraft" }
+  { key: "plum-noir", name: "Plum Noir", feel: "Polaroids on deep plum", look: "cherry", comp: "scrapbook", pal: 0 },
+  { key: "latte", name: "Latte", feel: "Photo strips on warm latte", look: "harvest", comp: "booth", pal: 1 }
 ];
 
 // Backgrounds she can choose. "look" keeps the look's own colour.
 window.BACKGROUNDS = [
   { key: "look", name: "Match my look" },
-  { key: "espresso", name: "Espresso", color: "#4a3527", texture: "paper" },
   { key: "cream", name: "Cream paper", color: "#ece4d8", texture: "paper" },
-  { key: "kraft", name: "Kraft", color: "#b8987a", texture: "kraft" },
+  { key: "white", name: "White", color: "#f5f4f1", texture: "paper" },
   { key: "linen", name: "Linen", color: "#e9e3d8", texture: "linen" },
   { key: "stripes", name: "Striped paper", color: "#e6ddd1", texture: "stripes" },
-  { key: "hotpink", name: "Hot pink", color: "#e5126b", texture: "paper" },
-  { key: "cobalt", name: "Cobalt", color: "#1f3fbf", texture: "paper" },
-  { key: "emerald", name: "Emerald", color: "#0f5c45", texture: "paper" },
-  { key: "cherry", name: "Cherry", color: "#b3122e", texture: "paper" },
-  { key: "sunshine", name: "Sunshine", color: "#f7c531", texture: "paper" },
+  { key: "kraft", name: "Kraft", color: "#b8987a", texture: "kraft" },
+  { key: "latte", name: "Latte", color: "#d6c3ad", texture: "paper" },
+  { key: "espresso", name: "Espresso", color: "#4a3527", texture: "paper" },
+  { key: "grey", name: "Soft grey", color: "#dcdad6", texture: "linen" },
+  { key: "black", name: "Black", color: "#151313", texture: "paper" },
   { key: "blush", name: "Blush", color: "#ecd3cc", texture: "paper" },
+  { key: "coolblue", name: "Cool blue", color: "#d6e3ec", texture: "paper" },
   { key: "sage", name: "Sage", color: "#dce2d0", texture: "linen" },
+  { key: "olive", name: "Olive", color: "#5b6146", texture: "paper" },
+  { key: "plum", name: "Plum noir", color: "#3b2531", texture: "paper" },
   { key: "grid", name: "Grid paper", color: "#f4f1ea", texture: "grid" },
   { key: "dots", name: "Dotted journal", color: "#f3efe8", texture: "dots" },
   { key: "wash", name: "Watercolour", color: "#f1e9df", texture: "wash" },
-  { key: "terracotta", name: "Terracotta", color: "#a85d43", texture: "paper" },
-  { key: "navy", name: "Midnight blue", color: "#1d2840", texture: "paper" },
-  { key: "black", name: "Black", color: "#151313", texture: "paper" },
   { key: "photo", name: "One of my photos", texture: "photo" }
 ];
 

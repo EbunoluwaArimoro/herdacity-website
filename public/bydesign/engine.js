@@ -519,7 +519,7 @@
     if (comp === "cover" || comp === "collage") return; // these are full of photos, like the Harvest phone board
     const bg = (comp === "scrapbook" || comp === "arches") ? pal.bgPaper : pal.bg;
     const ink = isDark(bg) ? hexA("#ffffff", 0.88) : hexA(pal.ink, 0.85);
-    const avoid = (texts || []).concat(tiles || []).concat(faces || []);
+    const avoid = (texts || []).concat(st.words || []).concat(tiles || []).concat(faces || []);
     const region = land ? { x: W * 0.12, y: H * 0.02, w: W * 0.87, h: H * 0.94 } : { x: W * 0.01, y: H * 0.26, w: W * 0.98, h: H * 0.73 };
     const F = window.FIGURES || {};
     let figs = Object.keys(F).filter(k => F[k].areas.some(a => (st.areas || []).includes(a))); if (!figs.length) figs = Object.keys(F);
@@ -544,7 +544,7 @@
 
   // ---------- every board shows her affirmations ----------
   function ensureAffs(ctx, st) {
-    const { W, H, rng, pal, u, land } = st; const T = st.text; const faces = st.faces || []; const texts = st.texts || [];
+    const { W, H, rng, pal, u, land } = st; const T = st.text; const faces = st.faces || []; const texts = (st.texts || []).concat(st.words || []);
     const want = Math.min(2, T.affs.length); const used = st.affUsed || new Set(); let have = used.size;
     const left = T.affs.filter(a => !used.has(a));
     const region = land ? { x: W * 0.13, y: H * 0.05, w: W * 0.85, h: H * 0.85 } : { x: W * 0.03, y: H * 0.28, w: W * 0.94, h: H * 0.69 };
@@ -651,7 +651,7 @@
   function placeStrips(ctx, st, words, faces, texts, area, cells) {
     const { rng, pal, u, W, H } = st; const T = st.text; let si = 0;
     words.forEach(word => {
-      const style = T.stripStyles[si++ % T.stripStyles.length]; if (style === "script" && !st.allowScript) { return placeOne("tornBold"); }
+      const style = T.stripStyles[si++ % T.stripStyles.length]; if (style === "script" || !STRIPS[style] || !STRIPS[style].bg) { return placeOne("tornBold"); }
       placeOne(style);
       function placeOne(sk) {
         const size = u * rng.range(3.1, 4.3);
@@ -666,7 +666,7 @@
           if (r.x < area.x || r.x + r.w > area.x + area.w || r.y < area.y || r.y + r.h > area.y + area.h) continue;
           if (faces.some(f => inter(f, grow(r, u * 0.5)) > 0)) continue;
           if (texts.some(t => inter(t, grow(r, u * 0.8)) > 0)) continue;
-          const box = strip(ctx, x, y, word, sk, size, rng.range(-0.05, 0.05), pal, u, rng); box.word = true; texts.push(box); return;
+          const box = strip(ctx, x, y, word, sk, size, rng.range(-0.05, 0.05), pal, u, rng); box.word = true; texts.push(box); (st.words = st.words || []).push(box); return;
         }
       }
     });
@@ -678,12 +678,7 @@
     const dark = isDark(bgc || pal.bg); const col = dark ? hexA(pal.light, 0.16) : hexA(pal.line, 0.22);
     if (st.look.art > 0.5) { branch(ctx, W * 0.99, H * 0.26, H * 0.12, -0.55, Object.assign({}, pal, { leaf: dark ? pal.light : pal.leaf, line: dark ? pal.light : pal.line }), rng, u); }
     lineSprig(ctx, W * 0.6, H * 0.255, H * 0.05, 0.3, col, u, rng);
-    // a faded affirmation behind the widgets
-    const quiet = (st.quiet || st.text.affs[st.text.affs.length - 1] || "").toLocaleUpperCase(); if (!quiet) return;
-    const fam = famFor(quiet, "League Gothic");
-    const f = fit(ctx, quiet, W * 0.55, H * 0.09, { fam, wt: 400, lh: 1.0, max: H * 0.035, min: u * 2, track: 0.02 });
-    ctx.save(); ctx.globalAlpha = dark ? 0.16 : 0.2; drawFit(ctx, f, W * 0.05, H * 0.155, W * 0.55, H * 0.09, "left", dark ? pal.light : pal.ink); ctx.restore();
-
+    // nothing written here: the clock and widgets sit on top, and faded text only reads as a mistake
   }
 
   function scrapbook(ctx, st) {
@@ -756,16 +751,12 @@
     // area names in typewriter capitals, like "Home", "Rest", "Travel"
     const areaKeys = (st.areas || []).filter(a => (window.AREAS || {})[a] && a !== "mine").slice(0, 3);
     const region = land ? { x: W * 0.13, y: H * 0.04, w: W * 0.84, h: H * 0.84 } : { x: W * 0.03, y: H * 0.29, w: W * 0.94, h: H * 0.62 };
-    areaKeys.forEach(key => {
-      const word = window.AREAS[key].short;
-      ctx.font = font("normal", 700, u * 3.6, "Courier Prime"); const tw = measure(ctx, word, u * 0.3), th = u * 4;
-      const vertical = !land && rng.chance(0.25);
-      // the label sits beside one of its own photos
-      const s = spotNear(rng, vertical ? th : tw, vertical ? tw : th, placed.filter(p => p.ph && p.ph.area === key), region, faces, texts.concat([titleR]), u) || freeSpot(rng, vertical ? th : tw, vertical ? tw : th, region, avoid.concat(texts), 60); if (!s) return;
-      ctx.save(); ctx.fillStyle = darkBg ? pal.light : pal.ink; ctx.textBaseline = "middle";
-      if (vertical) { ctx.translate(s.x + s.w / 2, s.y + s.h / 2); ctx.rotate(Math.PI / 2); fillT(ctx, word, 0, 0, u * 0.3, "center"); }
-      else { ctx.translate(s.x + s.w / 2, s.y + s.h / 2); ctx.rotate(rng.range(-0.06, 0.06)); fillT(ctx, word, 0, 0, u * 0.3, "center"); }
-      ctx.restore(); texts.push(s);
+    areaKeys.forEach((key, ki) => {
+      const word = window.AREAS[key].short; const sk = ["tape", "label", "whiteSerif"][ki % 3]; const size = u * 3.4;
+      if (T.feelings.some(f => f.toLowerCase() === word.toLowerCase())) return; // never the same word twice
+      const m = stripSize(ctx, word, sk, size);
+      const s = spotNear(rng, m.w, m.h, placed.filter(p => p.ph && p.ph.area === key), region, faces, texts.concat([titleR]), u) || freeSpot(rng, m.w, m.h, region, avoid.concat(texts), 60); if (!s) return;
+      const box = strip(ctx, s.x + s.w / 2, s.y + s.h / 2, word, sk, size, rng.range(-0.05, 0.05), pal, u, rng); texts.push(box);
     });
     // affirmations on small cards in the open spaces
     T.affs.slice(0, 3).forEach((a, i) => {
@@ -780,7 +771,7 @@
     // feeling words as strips and pieces of tape
     st.allowScript = true;
     st.faces = faces; placeStrips(ctx, st, T.feelings.slice(0, 5), faces, texts.concat(placed.map(p => grow(p, -Math.min(p.w, p.h) * 0.3))), region, placed);
-    doodles(ctx, st, avoid.concat(texts), region, lineCol);
+    doodles(ctx, st, avoid.concat(texts).concat(st.words || []), region, lineCol);
     st.texts = texts; st.tiles = placed;
   }
 
@@ -894,6 +885,12 @@
     const n = Math.max(T.feelings.length, T.affs.length);
     for (let i = 0; i < Math.min(n, 3); i++) blocks.push({ word: T.feelings[i], line: T.affs[i] });
     let y = land ? H * 0.42 : H * 0.56; const texts = [mastR];
+    // a soft shade behind the cover lines so every word reads on any photo
+    { const y0 = y - u * 6, y1 = land ? H * 0.9 : H * 0.94, x0 = Math.max(0, colX - u * 5), x1 = Math.min(W, colX + colW + u * 5);
+      const sc = isDark(ink) ? "255,255,255" : "0,0,0"; const g = ctx.createLinearGradient(0, y0, 0, y1);
+      g.addColorStop(0, `rgba(${sc},0)`); g.addColorStop(0.18, `rgba(${sc},0.42)`); g.addColorStop(1, `rgba(${sc},0.5)`);
+      const gx = ctx.createLinearGradient(x0, 0, x1, 0); ctx.save(); ctx.fillStyle = g;
+      ctx.beginPath(); ctx.ellipse((x0 + x1) / 2, (y0 + y1) / 2, (x1 - x0) * 0.62, (y1 - y0) * 0.6, 0, 0, 6.3); ctx.filter = `blur(${Math.round(u * 3)}px)`; ctx.fill(); ctx.restore(); }
     blocks.forEach((bk, i) => {
       if (y > (land ? H * 0.86 : H * 0.88)) return;
       if (bk.word) {
@@ -905,7 +902,7 @@
       }
       if (bk.line) {
         const fam = famFor(bk.line, "Playfair Display");
-        const ff = fit(ctx, bk.line, colW, u * 11, { fam, st: "italic", wt: 400, max: u * 3.8, min: u * 2, lh: 1.18 });
+        const ff = fit(ctx, bk.line, colW, u * 11, { fam, st: "italic", wt: 400, max: u * 4.2, min: u * 2.8, lh: 1.18 });
         const hh = ff.lines.length * ff.lh; const r = { x: colX, y, w: colW, h: hh };
         if (!faces.some(fr => inter(fr, r) > 0)) { drawFit(ctx, ff, colX, y, colW, hh, "left", ink); texts.push(r); st.affUsed.add(bk.line); }
         y += hh + u * 2.4;
@@ -986,19 +983,20 @@
   function booth(ctx, st) {
     const { W, H, rng, pal, look, u, land } = st; const T = st.text;
     paintBg(ctx, st, pal.bg); if (!land) topArt(ctx, st);
-    const titleR = land ? { x: W * 0.13, y: H * 0.36, w: W * 0.24, h: H * 0.26 } : { x: W * 0.06, y: H * 0.262, w: W * 0.88, h: H * 0.105 };
+    const titleR = land ? { x: W * 0.035, y: H * 0.07, w: W * 0.25, h: H * 0.25 } : { x: W * 0.06, y: H * 0.262, w: W * 0.88, h: H * 0.105 };
     // group her photos so each strip is one part of her life
     const groups = {}; st.photos.forEach(p => { (groups[p.area] = groups[p.area] || []).push(p); });
     const order = Object.keys(groups).sort((a, b) => groups[b].length - groups[a].length);
-    const n = land ? 5 : 3; const sw = land ? W * 0.11 : W * 0.28; const pad = sw * 0.07, pw = sw - pad * 2, phh = pw * 0.8;
-    const per = land ? 4 : 4; const sh = pad + per * (phh + pad) + sw * 0.28;
+    const n = land ? 7 : 3; const sw = land ? W * 0.088 : W * 0.28; const pad = sw * 0.07, pw = sw - pad * 2, phh = pw * (land ? 0.98 : 0.8);
+    const per = land ? 5 : 4; const sh = pad + per * (phh + pad) + sw * 0.28;
     const used = new Set(); const faces = []; const texts = [titleR]; const strips = [];
     const feel = T.feelings.slice();
     for (let i = 0; i < n; i++) {
-      const cx = land ? W * (0.42 + i * 0.12) : W * (0.19 + i * 0.31); const cy = land ? H * 0.5 : H * 0.385 + sh / 2 + (i % 2 ? H * 0.02 : 0);
+      const cx = land ? W * (0.355 + i * 0.099) : W * (0.19 + i * 0.31); const cy = land ? H * 0.5 + (i % 2 ? H * 0.035 : -H * 0.015) : H * 0.385 + sh / 2 + (i % 2 ? H * 0.02 : 0);
       const rot = rng.range(-0.05, 0.05); const area = order[i % Math.max(1, order.length)];
       let pool = (groups[area] || []).filter(p => !used.has(p)); if (pool.length < per) pool = pool.concat(st.photos.filter(p => !used.has(p) && !pool.includes(p)));
-      const pics = pool.slice(0, per); pics.forEach(p => used.add(p));
+      if (pool.length < per) { const again = rng.shuffle(st.photos.filter(p => !pool.includes(p))); pool = pool.concat(again); } // a small board reuses prints rather than leave a strip blank
+      const pics = pool.slice(0, per); pics.forEach(p => used.add(p)); if (!pics.length) continue;
       ctx.save(); ctx.translate(cx, cy); ctx.rotate(rot); shadow(ctx, u, 0.9); ctx.fillStyle = "#fbf9f5"; ctx.fillRect(-sw / 2, -sh / 2, sw, sh); noShadow(ctx); grain(ctx, -sw / 2, -sh / 2, sw, sh, 0.05); ctx.restore();
       pics.forEach((ph, k) => {
         const lx = -sw / 2 + pad, ly = -sh / 2 + pad + k * (phh + pad);
@@ -1021,7 +1019,7 @@
     affs.forEach((a, i) => {
       let s;
       if (!land) { const w = W * 0.43, h = Math.min(H * 0.985 - bottom - u * 2, W * 0.26); if (h > W * 0.12) s = { x: W * (0.05 + i * 0.475), y: bottom + u * 1.5 + (i % 2 ? u * 1.2 : 0), w, h: h - u * 1.2 }; }
-      else { const w = W * 0.13, h = H * 0.15; s = spotNear(rng, w, h, strips, { x: W * 0.13, y: H * 0.04, w: W * 0.85, h: H * 0.88 }, faces, texts, u); }
+      else { s = { x: W * (0.045 + (i % 2) * 0.012), y: H * (0.36 + i * 0.205), w: W * 0.215, h: H * 0.17 }; }
       if (s) { st.affUsed.add(a); card(ctx, Object.assign(s, { rot: rng.range(-0.04, 0.04) }), a, T.cardStyles[i % T.cardStyles.length], pal, u, rng); texts.push(s); }
     });
     st.faces = faces; st.texts = texts; st.tiles = strips;

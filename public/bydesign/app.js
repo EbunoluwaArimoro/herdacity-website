@@ -29,6 +29,7 @@
   Object.keys(S.picks || {}).forEach((k) => { if (OLD[k]) { S.picks[OLD[k]] = (S.picks[OLD[k]] || []).concat(S.picks[k]); delete S.picks[k]; } });
   if (S.trad && S.trad.wedding && !S.trad.love) S.trad.love = S.trad.wedding;
   if (S.style && !(window.STYLES || []).some((x) => x.key === S.style)) S.style = null;
+  if (S.background && !(window.BACKGROUNDS || []).some((x) => x.key === S.background.key)) S.background = { key: "look" };
   if (!window.BoardEngine.comps.includes(S.comp)) S.comp = "collage";
 
   let BANK = [], BYID = {};
@@ -371,7 +372,7 @@
 
   // ---------------- feelings and affirmations ----------------
   // Words and affirmations sit in folding sections, one per part of her life, so nothing needs long scrolling.
-  const openSec = { f: new Set(), a: new Set() };
+  const openSec = { f: new Set(), a: new Set() }; const secInit = { f: false, a: false };
   function accordion(kind, chosen, own) {
     const secs = S.areas.map((a) => {
       const t = (window.THEMES || {})[a] || {}; let l = (t[kind] || []).slice();
@@ -381,7 +382,7 @@
     const mine = own.filter(Boolean); if (mine.length) secs.unshift({ key: "own", title: "Yours", items: mine });
     const shown = new Set(secs.flatMap((x) => x.items));
     secs.push({ key: "more", title: "More", items: (kind === "f" ? window.FEELINGS : window.AFFIRMATIONS).filter((w) => !shown.has(w)) });
-    const open = openSec[kind]; if (!open.size && secs[0]) open.add(secs[0].key);
+    const open = openSec[kind]; if (!secInit[kind] && secs[0]) { open.add(secs[0].key); secInit[kind] = true; }
     return secs.map((sec) => {
       const n = sec.items.filter((w) => chosen.includes(w)).length; const isOpen = open.has(sec.key);
       return `<div class="acc ${isOpen ? "open" : ""}"><button class="acc-h" data-sec="${sec.key}"><span>${esc(sec.title)}</span><em>${n ? n + " chosen" : ""}</em><i></i></button>` +
