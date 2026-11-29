@@ -157,7 +157,13 @@
     const cx = t.x + t.w / 2, cy = t.y + t.h / 2;
     ctx.save(); ctx.translate(cx, cy); ctx.rotate(t.rot || 0);
     const X = -t.w / 2, Y = -t.h / 2; let ix = X, iy = Y, iw = t.w, ih = t.h;
-    if (t.frame === "white" || t.frame === "polaroid") {
+    if (t.frame === "glitter") {
+      const b = Math.min(t.w, t.h) * 0.06; shadow(ctx, u, 0.9);
+      const gg = ctx.createLinearGradient(X, Y, X + t.w, Y + t.h); gg.addColorStop(0, "#f4f4f6"); gg.addColorStop(0.5, "#b9bac0"); gg.addColorStop(1, "#ececf0");
+      ctx.fillStyle = gg; ctx.fillRect(X, Y, t.w, t.h); noShadow(ctx);
+      for (let i = 0; i < 260; i++) { ctx.fillStyle = rng.chance(0.5) ? "rgba(255,255,255,0.9)" : "rgba(120,120,130,0.5)"; const gx = X + rng() * t.w, gy = Y + rng() * t.h; ctx.fillRect(gx, gy, u * 0.25, u * 0.25); }
+      ix = X + b; iy = Y + b; iw = t.w - 2 * b; ih = t.h - 2 * b;
+    } else if (t.frame === "white" || t.frame === "polaroid") {
       const b = Math.min(t.w, t.h) * (t.frame === "polaroid" ? 0.05 : 0.04); const bb = t.frame === "polaroid" ? b * 3 : b;
       shadow(ctx, u, 0.9); ctx.fillStyle = "#fbf9f5"; ctx.fillRect(X, Y, t.w, t.h); noShadow(ctx);
       grain(ctx, X, Y, t.w, t.h, 0.04);
@@ -446,6 +452,7 @@
     grain(ctx, 0, 0, W, H, tex === "paper" ? 0.1 : 0.07);
     ctx.save();
     if (tex === "linen") { ctx.strokeStyle = hexA(ink, 0.05); ctx.lineWidth = u * 0.06; const g = u * 0.45; for (let x = 0; x < W; x += g) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, H); ctx.stroke(); } for (let y = 0; y < H; y += g) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(W, y); ctx.stroke(); } }
+    if (tex === "stripes") { ctx.fillStyle = hexA(ink, 0.045); const g = u * 1.1; for (let x = 0; x < W; x += g * 2) ctx.fillRect(x, 0, g, H); }
     if (tex === "grid") { ctx.strokeStyle = hexA("#7a8fa8", 0.22); ctx.lineWidth = u * 0.07; const g = u * 4.2; for (let x = g / 2; x < W; x += g) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, H); ctx.stroke(); } for (let y = g / 2; y < H; y += g) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(W, y); ctx.stroke(); } }
     if (tex === "dots") { ctx.fillStyle = hexA(ink, 0.22); const g = u * 4; for (let x = g / 2; x < W; x += g) for (let y = g / 2; y < H; y += g) { ctx.beginPath(); ctx.arc(x, y, u * 0.18, 0, 6.3); ctx.fill(); } }
     if (tex === "wash") { [pal.accent, pal.leaf, pal.taupe, pal.accent, pal.leaf].forEach(c => { const x = rng() * W, y = rng() * H, r = (W + H) * rng.range(0.12, 0.25); const g = ctx.createRadialGradient(x, y, 0, x, y, r); g.addColorStop(0, hexA(c, 0.16)); g.addColorStop(1, hexA(c, 0)); ctx.fillStyle = g; ctx.fillRect(0, 0, W, H); }); }
@@ -497,45 +504,42 @@
     else { ctx.globalAlpha = 0.35; for (let x = -w / 2; x < w / 2; x += h * 0.5) ctx.fillRect(x, -h / 2, h * 0.25, h); for (let y = -h / 2; y < h / 2; y += h * 0.5) ctx.fillRect(-w / 2, y, w, h * 0.25); }
     ctx.restore(); ctx.globalAlpha = 0.2; grain(ctx, -w / 2, -h / 2, w, h, 0.3); ctx.restore();
   }
-  // Scatter charm around the board: bows and stickers on corners, doodles beside words. Never on a face.
+  // Hand-drawn figures and botanical line art in the open spaces, in one ink colour, like the Harvest laptop board.
+  const figCache = {};
+  function figure(ctx, name, x, y, w, col, alpha, flip) {
+    const F = (window.FIGURES || {})[name]; if (!F) return 0;
+    if (!figCache[name]) figCache[name] = F.ink.map(d => new Path2D(d));
+    const k = w / F.vb[0]; const h = F.vb[1] * k;
+    ctx.save(); ctx.translate(x - w / 2, y - h / 2); if (flip) { ctx.translate(w, 0); ctx.scale(-1, 1); } ctx.scale(k, k);
+    ctx.globalAlpha = alpha; ctx.fillStyle = col; figCache[name].forEach(p => ctx.fill(p)); ctx.restore();
+    return h;
+  }
   function charm(ctx, st, faces, texts, tiles) {
-    const { rng, u, look, W, H, land } = st; const cols = look.doodle || ["#e9a3a8", "#d8b36a"]; const amt = look.art || 1;
-    const ok = (x, y, r) => { const b = { x: x - r, y: y - r, w: r * 2, h: r * 2 }; return !faces.some(f => inter(f, b) > 0) && (land || y > H * 0.26) && x > 0 && x < W && y < H; };
-    const kinds = ["heart", "star", "flower", "bow", "sparkle", "butterfly", "heartfill"];
-    const drawOne = (k, x, y, sz) => {
-      const c = rng.pick(cols); const rot = rng.range(-0.4, 0.4);
-      if (k === "heart") heartD(ctx, x, y, sz, c, u, false); else if (k === "heartfill") heartD(ctx, x, y, sz * 0.8, c, u, true);
-      else if (k === "star") starD(ctx, x, y, sz * 0.7, c, u, rot); else if (k === "flower") flowerD(ctx, x, y, sz * 0.75, c, u, rng.pick(cols));
-      else if (k === "bow") bowD(ctx, x, y, sz * 0.8, c, u, rot * 0.5); else if (k === "butterfly") butterflyD(ctx, x, y, sz * 0.8, c, u, rot);
-      else { sparkle(ctx, x, y, sz * 0.6, c); sparkle(ctx, x + sz * 0.7, y - sz * 0.5, sz * 0.3, c); }
-    };
-    // beside words and affirmations
-    (texts || []).forEach(t => {
-      if (!rng.chance(Math.min(0.95, 0.8 * amt))) return; const sz = u * rng.range(3.6, 5.6);
-      const corners = rng.shuffle([[t.x, t.y], [t.x + t.w, t.y], [t.x + t.w, t.y + t.h], [t.x, t.y + t.h]]);
-      for (const [x, y] of corners) { const dx = (x > t.x + t.w / 2 ? 1 : -1) * sz * 0.35, dy = (y > t.y + t.h / 2 ? 1 : -1) * sz * 0.35; if (ok(x + dx, y + dy, sz)) { drawOne(rng.pick(kinds), x + dx, y + dy, sz); break; } }
-    });
-    // bows and washi tape on some photos
-    (tiles || []).forEach(t => {
-      if (rng.chance(0.28 * amt)) { const sz = u * rng.range(4, 5.8); const x = t.x + t.w * rng.pick([0.12, 0.88]), y = t.y + u; if (ok(x, y, sz * 1.2)) drawOne(rng.chance(0.6) ? "bow" : "heartfill", x, y, sz); }
-      else if (rng.chance(0.22 * amt)) { const x = t.x + t.w * rng.pick([0.1, 0.9]), y = t.y + t.h * rng.pick([0.05, 0.95]); const w = u * 12, h = u * 3.2; if (ok(x, y, w * 0.5)) washi(ctx, x, y, w, h, rng.pick([-0.7, 0.7]) + rng.range(-0.2, 0.2), [rng.pick(cols), "#ffffff"], rng, u); }
-    });
-    // open space never stays plain: colourful doodles and a few bigger line drawings
-    const avoid = (texts || []).concat(tiles || []);
-    const region = land ? { x: W * 0.12, y: H * 0.02, w: W * 0.87, h: H * 0.9 } : { x: W * 0.02, y: H * 0.255, w: W * 0.96, h: H * 0.73 };
-    const nGap = Math.round(10 * amt);
-    for (let i = 0; i < nGap; i++) {
-      const big = i < 3; const sz = big ? u * rng.range(9, 13) : u * rng.range(4, 6.5);
-      const sp = freeSpot(rng, sz * 1.4, sz * 1.4, region, avoid.concat(faces), 40); if (!sp) continue;
-      const x = sp.x + sp.w / 2, y = sp.y + sp.h / 2;
-      if (big) icon(ctx, rng.pick(st.motifs), x, y, sz, rng.range(-0.2, 0.2), isDark(st.pal.bg) && st.comp !== "scrapbook" && st.comp !== "arches" ? hexA("#ffffff", 0.75) : hexA(st.pal.ink, 0.8), 1);
-      else drawOne(rng.pick(kinds), x, y, sz);
+    const { rng, u, W, H, land, pal, comp } = st;
+    if (comp === "cover" || comp === "collage") return; // these are full of photos, like the Harvest phone board
+    const bg = (comp === "scrapbook" || comp === "arches") ? pal.bgPaper : pal.bg;
+    const ink = isDark(bg) ? hexA("#ffffff", 0.88) : hexA(pal.ink, 0.85);
+    const avoid = (texts || []).concat(tiles || []).concat(faces || []);
+    const region = land ? { x: W * 0.12, y: H * 0.02, w: W * 0.87, h: H * 0.94 } : { x: W * 0.01, y: H * 0.26, w: W * 0.98, h: H * 0.73 };
+    const F = window.FIGURES || {};
+    let figs = Object.keys(F).filter(k => F[k].areas.some(a => (st.areas || []).includes(a))); if (!figs.length) figs = Object.keys(F);
+    figs = rng.shuffle(figs);
+    const nf = comp === "scrapbook" || comp === "masonry" ? 2 : 1;
+    for (let i = 0, placed = 0; i < figs.length && placed < nf; i++) {
+      for (const sc of [0.4, 0.33, 0.27]) {
+        const w = (land ? H * 0.42 : W) * sc, h = w * F[figs[i]].vb[1] / F[figs[i]].vb[0];
+        const sp = freeSpot(rng, w, h, region, avoid, 60); if (!sp) continue;
+        figure(ctx, figs[i], sp.x + w / 2, sp.y + h / 2, w, ink, 1, rng.chance(0.5)); avoid.push(sp); placed++; break;
+      }
+    }
+    // a few smaller line drawings: sprigs, a smiley, an open book
+    for (let i = 0; i < 4; i++) {
+      const sz = u * rng.range(7, 10); const sp = freeSpot(rng, sz, sz, region, avoid, 40); if (!sp) continue;
+      const x = sp.x + sz / 2, y = sp.y + sz / 2, k = i % 4;
+      if (k === 0) smiley(ctx, x, y, sz * 0.32, ink, u); else if (k === 1) lineSprig(ctx, x, y + sz * 0.45, sz, rng.range(-0.5, 0.5), ink, u, rng);
+      else icon(ctx, rng.pick(["book-open", "coffee", "flower-lotus", "leaf", "airplane-tilt", "champagne"].filter(n => window.ART && window.ART.icons[n])), x, y, sz, rng.range(-0.15, 0.15), ink, 1);
       avoid.push(sp);
     }
-    // the top band under the clock gets a couple of small ones too
-    if (!land) for (let i = 0; i < 3; i++) { const x = W * rng.range(0.55, 0.95), y = H * rng.range(0.035, 0.1); drawOne(rng.pick(["heart", "star", "sparkle", "flower"]), x, y, u * rng.range(2.6, 3.6)); }
-    // a scribbled ring around one short word
-    const short = (texts || []).filter(t => t.word && t.w < W * 0.4); if (short.length && rng.chance(0.5 * amt)) { const t = rng.pick(short); scribbleCircle(ctx, t, rng.pick(cols), u, rng); }
   }
 
   // ---------- every board shows her affirmations ----------
@@ -558,7 +562,7 @@
       }
       if (!placed) continue;
       card(ctx, Object.assign(placed, { rot: rng.range(-0.04, 0.04), edge: rng.chance(0.4) ? "torn" : null }), a, st.text.cardStyles[have % st.text.cardStyles.length], pal, u, rng);
-      washi(ctx, placed.x + placed.w / 2, placed.y + u * 0.5, placed.w * 0.4, u * 2.8, rng.range(-0.1, 0.1), [rng.pick(st.look.doodle || [pal.tape]), "#ffffff"], rng, u);
+      tapePiece(ctx, placed.x + placed.w / 2, placed.y + u * 0.5, placed.w * 0.4, u * 2.8, rng.range(-0.1, 0.1), pal.tape, rng);
       texts.push(placed); have++;
     }
   }
@@ -679,7 +683,7 @@
     const fam = famFor(quiet, "League Gothic");
     const f = fit(ctx, quiet, W * 0.55, H * 0.09, { fam, wt: 400, lh: 1.0, max: H * 0.035, min: u * 2, track: 0.02 });
     ctx.save(); ctx.globalAlpha = dark ? 0.16 : 0.2; drawFit(ctx, f, W * 0.05, H * 0.155, W * 0.55, H * 0.09, "left", dark ? pal.light : pal.ink); ctx.restore();
-    for (let i = 0; i < 4; i++) sparkle(ctx, W * rng.range(0.1, 0.9), H * rng.range(0.03, 0.1), u * rng.range(0.7, 1.3), dark ? hexA(pal.light, 0.5) : hexA(pal.line, 0.35));
+
   }
 
   function scrapbook(ctx, st) {
@@ -716,7 +720,7 @@
       const ph = st.photos[pi]; if (!ph) break;
       const asp = (ph.img.naturalWidth || ph.img.width) / (ph.img.naturalHeight || ph.img.height);
       const base0 = (land ? H * rng.range(0.25, 0.31) : W * rng.range(0.29, 0.33));
-      const frame = rng.chance(0.55) ? "polaroid" : "white";
+      const frame = rng.chance(0.1) ? "glitter" : rng.chance(0.55) ? "polaroid" : "white";
       let ok = false, t, w, h;
       for (let k = 0; k < 26 && !ok; k++) {
         // if a spot is crowded, nudge further and shrink a little rather than give up
@@ -800,7 +804,7 @@
       const s = u * rng.range(5, 9); const spot = freeSpot(rng, s, s, region, avoid, 40); if (!spot) continue;
       const cx = spot.x + s / 2, cy = spot.y + s / 2; const k = rng();
       if (k < 0.12) smiley(ctx, cx, cy, s * 0.35, col, u);
-      else if (k < 0.3) { sparkle(ctx, cx, cy, s * 0.22, col); sparkle(ctx, cx + s * 0.3, cy - s * 0.25, s * 0.1, col); }
+      else if (k < 0.3) lineSprig(ctx, cx, cy + s * 0.4, s * 0.9, rng.range(-0.5, 0.5), col, u, rng);
       else if (k < 0.45) lineSprig(ctx, cx, cy + s * 0.4, s * 0.9, rng.range(-0.5, 0.5), col, u, rng);
       else icon(ctx, rng.pick(st.motifs), cx, cy, s, rng.range(-0.2, 0.2), col, 0.9);
       avoid.push(spot);
@@ -862,7 +866,8 @@
     paintBg(ctx, st, pal.bgPaper);
     const big = st.photos.filter(p => !p.small);
     const fa = p => Math.max(0, ...(p.faces || []).map(f => f[2] * f[3]));
-    const score = p => (fa(p) > 0.006 ? 3 + Math.min(2, fa(p) * 30) : 0) + (p.area === "her" || p.area === "mine" ? 0.8 : 0) + ((p.img.naturalHeight || p.img.height) > (p.img.naturalWidth || p.img.width) ? 0.5 : 0);
+    // a cover needs a woman in frame: a clear face, not a close-up and not a tiny one
+    const score = p => { const f = fa(p); return (f > 0.008 && f < 0.07 ? 5 : f >= 0.07 && f < 0.14 ? 2.5 : 0) + ((p.faces || []).length > 2 ? -1 : 0) + (p.area === "her" || p.area === "mine" ? 0.8 : 0) + ((p.img.naturalHeight || p.img.height) > (p.img.naturalWidth || p.img.width) ? 0.5 : 0); };
     const hero = big.slice().sort((a, b) => score(b) - score(a))[0] || st.photos[0];
     const heroR = land ? { x: W * 0.44, y: 0, w: W * 0.56, h: H } : { x: 0, y: 0, w: W, h: H };
     const faces = hero ? photoTile(ctx, heroR, hero, look, pal, u, rng) : [];
@@ -944,7 +949,7 @@
     const ff = fit(ctx, st.word || "2027", tb.w, tb.h * 0.7, { fam, st: "italic", wt: 600, max: tb.h * 0.62, min: u * 3, single: true, lh: 1 });
     drawFit(ctx, ff, tb.x, tb.y + u * 3, tb.w, tb.h * 0.7, "center", ink);
     ctx.save(); ctx.strokeStyle = line; ctx.lineWidth = u * 0.15; ctx.beginPath(); ctx.moveTo(tb.x + tb.w * 0.3, tb.y + tb.h * 0.95); ctx.lineTo(tb.x + tb.w * 0.7, tb.y + tb.h * 0.95); ctx.stroke(); ctx.restore();
-    sparkle(ctx, tb.x + tb.w * 0.5, tb.y + tb.h * 0.95, u * 0.9, ink);
+    ctx.save(); ctx.fillStyle = ink; ctx.beginPath(); ctx.arc(tb.x + tb.w * 0.5, tb.y + tb.h * 0.95, u * 0.45, 0, 6.3); ctx.fill(); ctx.restore();
     const cols = land ? 5 : 3; const m = land ? W * 0.37 : W * 0.06, g = W * (land ? 0.016 : 0.04);
     const colW = ((land ? W * 0.98 : W - m) - m - g * (cols - 1)) / cols * (land ? 1 : 1);
     const x0 = m; const aH = colW * 1.42, lab = u * 4.2;
@@ -1048,7 +1053,10 @@
     const rng = R(spec.seed >>> 0);
     const trng = R((spec.textSeed || spec.seed) >>> 0);
     const A = window.ART || { areas: {} };
-    const motifs = []; (spec.areas || []).forEach(a => (A.areas[((window.AREAS || {})[a] || {}).parent || a] || []).forEach(n => motifs.push(n))); (A.areas.any || ["sparkle"]).forEach(n => motifs.push(n));
+    const motifs = []; (spec.areas || []).forEach(a => (A.areas[((window.AREAS || {})[a] || {}).parent || a] || []).forEach(n => motifs.push(n))); (A.areas.any || ["leaf"]).forEach(n => motifs.push(n));
+    // no stars, sparkles, hearts or confetti: line drawings only
+    for (let i = motifs.length - 1; i >= 0; i--) if (/star|sparkle|heart|confetti|rainbow|balloon/.test(motifs[i])) motifs.splice(i, 1);
+    if (!motifs.length) motifs.push("leaf");
     const st = {
       W, H, rng, pal, look, u, land, word: spec.word, areas: spec.areas, photos: (spec.photos || []).filter(p => p && p.img),
       text: textPlan(spec, trng, look), motifs, bgSpec, quiet: spec.quiet, motif: rng.pick(motifs.slice(0, Math.max(1, motifs.length - 10))) || "sparkle", slots: []

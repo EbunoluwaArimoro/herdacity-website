@@ -134,3 +134,15 @@ button { color: var(--ink); font-family: inherit; -webkit-appearance: none; appe
 .colopt canvas { width: 100%; height: auto; display: block; }
 .colopt .bgname { position: static; display: block; background: #fff; color: var(--ink); padding: 6px; font: 600 11.5px/1.2 "Poppins"; }
 .looks { grid-template-columns: repeat(2, 1fr); }
+
+.obst { display: inline-block; font: 600 15px "Poppins", sans-serif; color: var(--charcoal); background: var(--blush); padding: 8px 14px; border-radius: 999px; margin: 0 0 12px; }
+.obst:empty { display: none; }
+.chips.acc-wrap, #feel-chips, #aff-chips { display: block; }
+.acc { border-bottom: 1px solid var(--line); }
+.acc-h { width: 100%; display: flex; align-items: center; gap: 10px; background: none; border: 0; padding: 14px 2px; cursor: pointer; text-align: left; color: var(--ink); }
+.acc-h span { font: 600 18px/1.25 "Poppins", sans-serif; flex: 1; }
+.acc-h em { font: 500 12.5px "Inter", sans-serif; font-style: normal; color: var(--pink); }
+.acc-h i { width: 10px; height: 10px; border-right: 2px solid var(--ink); border-bottom: 2px solid var(--ink); transform: rotate(45deg); margin: -4px 6px 0 4px; transition: transform .2s; }
+.acc.open .acc-h i { transform: rotate(-135deg); margin-top: 4px; }
+.acc-b { display: flex; flex-wrap: wrap; gap: 8px; padding: 0 0 16px; }
+#aff-chips .chip { text-align: left; border-radius: 14px; font-size: 14.5px; }
