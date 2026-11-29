@@ -116,3 +116,16 @@ main { max-width: 520px; margin: 0 auto; padding: 22px 18px calc(40px + var(--sa
 .tex-wash { background-image: radial-gradient(circle at 30% 30%, rgba(168,93,67,.2), transparent 50%), radial-gradient(circle at 70% 70%, rgba(127,149,102,.2), transparent 50%); }
 .controls { grid-template-columns: repeat(4, 1fr); }
 .ctl { font-size: 12px; padding: 11px 4px; }
+
+/* iOS paints button text blue by default; keep every button in our own colours */
+button { color: var(--ink); font-family: inherit; -webkit-appearance: none; appearance: none; }
+.look, .boards button { color: var(--ink); }
+.look b { color: var(--ink); font-family: "Poppins", sans-serif; }
+.boards small { color: var(--muted); font-family: "Poppins", sans-serif; font-weight: 600; }
+.backtop { font: 600 14px "Poppins", sans-serif; color: #fff; padding: 4px 8px; border: 1px solid rgba(255,255,255,.35); border-radius: 999px; }
+.backlink { color: var(--muted); text-decoration: none; margin-top: 4px; }
+.filters { margin: 0 0 12px; flex-wrap: nowrap; overflow-x: auto; padding-bottom: 4px; -webkit-overflow-scrolling: touch; }
+.filters .chip { white-space: nowrap; font-size: 13.5px; padding: 8px 14px; }
+.palopt { aspect-ratio: 3 / 4; background: #fff; }
+.palopt .pal { position: absolute; inset: 0 0 34px 0; display: flex; flex-direction: column; }
+.palopt .pal i { flex: 1; display: block; }
