@@ -16,7 +16,7 @@
 </div>
 
 <header class="top">
-  <button id="back" class="iconbtn backtop" aria-label="Back" hidden>&larr; Back</button>
+  <button id="back" class="iconbtn" aria-label="Back" hidden style="display:none">&larr;</button>
   <div class="brand"><span class="dot"></span>By Design</div>
   <div id="steps" class="steps" aria-hidden="true"></div>
 </header>
@@ -25,8 +25,9 @@
 
 <section class="screen" id="s-welcome" data-step="0">
   <p class="kicker">Becoming HER 2026 · By Design</p>
-  <h1>Let's turn your plan into a board you'll see every day.</h1>
-  <p class="help">Everything you type stays on your phone.</p>
+  <h1>Build your 2027 vision board.</h1>
+  <p class="help">In about ten minutes you'll choose a word for your year, the parts of your life you're growing into, the photos that feel like you and the words you want to live by. We'll turn it into a beautiful board for your lock screen and your laptop, so you see your year every time you pick up your phone.</p>
+  <p class="help small">Everything you type and upload stays on your phone.</p>
   <label class="field">First name
     <input id="f-name" maxlength="30" autocomplete="given-name" placeholder="Your first name">
   </label>
@@ -85,7 +86,7 @@
 <section class="screen" id="s-areas" data-step="6">
   <p class="kicker">Your year in pictures</p>
   <h2>Which parts of your life is 2027 about?</h2>
-  <p class="help">Pick as many as feel true, up to 8. If you pick just one or two, we'll add a few close photos so your board still feels full.</p>
+  <p class="help">Pick as many as feel true. If you pick just one or two, we'll add a few close photos so your board still feels full.</p>
   <div id="area-tiles" class="tiles"></div>
   <button class="btn primary next" id="areas-next" disabled>Next</button>
 </section>
@@ -108,8 +109,7 @@
 <section class="screen" id="s-pick" data-step="7">
   <p class="kicker" id="pick-kicker">Choose your photos</p>
   <h2 id="pick-title">Tap the photos you love</h2>
-  <p class="help">Everything you chose is mixed together below. Tap a name to see just that part of your life, or let us choose.</p>
-  <div id="pick-filters" class="chips filters"></div>
+  <p class="help">Pick up to 4 that feel like you, add your own, or let us choose.</p>
   <div class="pickbar"><span id="pick-count">0 picked</span><button class="btn small ghost" id="pick-auto">Choose for me</button></div>
   <div id="pick-grid" class="grid"></div>
   <input type="file" id="upload" accept="image/*" multiple hidden>
@@ -137,15 +137,16 @@
 </section>
 
 <section class="screen" id="s-look" data-step="8">
-  <p class="kicker">Your look</p>
-  <h2>Which of these feels like you?</h2>
+  <p class="kicker">Your style</p>
+  <h2>Which board feels like you?</h2>
+  <p class="help">These are made with your photos and words. Scroll to see them all.</p>
   <div id="look-tiles" class="looks"></div>
-  <button class="btn ghost" id="look-unsure">Not sure? Start with Harvest</button>
+  <button class="btn ghost" id="look-unsure">Not sure? Surprise me</button>
 </section>
 
 <section class="screen" id="s-boards" data-step="9">
   <p class="kicker">Your boards</p>
-  <h2>Tap the one you love most.</h2>
+  <h2 id="boards-title">Tap the one you love most.</h2>
   <div id="board-choices" class="boards"></div>
 </section>
 
@@ -157,9 +158,8 @@
     <button class="ctl" data-act="photos">Shuffle photos</button>
     <button class="ctl" data-act="words">Restyle words</button>
     <button class="ctl" data-act="colours">Colours</button>
-    <button class="ctl" data-act="layout">Layout</button>
-    <button class="ctl" data-act="look">Change look</button>
-    <button class="ctl" data-act="background">Background</button>
+    <button class="ctl" data-act="layout">New layout</button>
+    <button class="ctl" data-act="look">Change style</button>
     <button class="ctl" data-act="undo">Undo</button>
   </div>
   <button class="btn primary" id="to-save">I love it</button>

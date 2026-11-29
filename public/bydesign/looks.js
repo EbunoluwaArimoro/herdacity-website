@@ -10,7 +10,7 @@ window.LOOKS = {
       { name: "Cocoa", bg: "#5b4335", bgPaper: "#d9c6ae", cream: "#f1e9dc", taupe: "#bfae97", grey: "#d4cfc8", white: "#f7f3ec", sticky: "#ead9bd", dark: "#2f221b", accent: "#7c3f2c", light: "#f6ede1", ink: "#281f19", line: "#3b3029", leaf: "#8c9576", tape: "#e3d4b7" }
     ],
     grade: { warm: 0.16, bwShare: 0.28, desat: 0.22, fade: 0.05 },
-    comps: ["collage", "scrapbook", "cover", "booth", "arches"], compWeights: [4, 3, 3, 2, 2],
+    doodle: ["#c0563f", "#e9a3a8", "#8a9474", "#d8b36a", "#f3e6d4"], comps: ["collage", "scrapbook", "cover", "booth", "arches"], compWeights: [4, 3, 3, 2, 2],
     cards: ["taupeCaps", "greyType", "lined", "whiteCond", "greyCond", "creamSerif"],
     strips: ["darkSerif", "accentCaps", "accentItalic", "tornBold", "tape", "whiteSerif"],
     titles: ["harvest", "script"], frames: { white: 0.32, polaroid: 0.1 }, pins: 0.35, tape: 0.3, art: 1
@@ -23,7 +23,7 @@ window.LOOKS = {
       { name: "Rosewood", bg: "#b98b86", bgPaper: "#e7d0c8", cream: "#f9f0ea", taupe: "#e2c4b8", grey: "#e9dfda", white: "#fff9f6", sticky: "#f5d6dc", dark: "#553539", accent: "#a8636f", light: "#fff4f1", ink: "#45292e", line: "#7d5359", leaf: "#c4979d", tape: "#efd4d4" }
     ],
     grade: { warm: 0.1, rosy: 0.12, bwShare: 0.15, fade: 0.08, desat: 0.08 },
-    comps: ["scrapbook", "arches", "collage", "cover"], compWeights: [4, 3, 2, 2],
+    doodle: ["#d98b9b", "#f2b8c6", "#c9a86a", "#ffffff", "#b97480"], comps: ["scrapbook", "arches", "collage", "cover"], compWeights: [4, 3, 2, 2],
     cards: ["sticky", "scriptCard", "greyType", "taupeCaps", "creamSerif"],
     strips: ["accentItalic", "tornBold", "whiteSerif", "label", "script"],
     titles: ["script", "harvest"], frames: { white: 0.35, polaroid: 0.25 }, pins: 0.2, tape: 0.5, art: 1
@@ -35,7 +35,7 @@ window.LOOKS = {
       { name: "Champagne", bg: "#2a2520", bgPaper: "#efe6d6", cream: "#f2ece2", taupe: "#bdb19f", grey: "#bab5ae", white: "#f7f5f1", sticky: "#e4d4ad", dark: "#0e0d0c", accent: "#c9a96a", light: "#f5edde", ink: "#1b1816", line: "#c9a96a", leaf: "#6b675c", tape: "#d6c7a2" }
     ],
     grade: { bwShare: 0.6, contrast: 0.12, desat: 0.2, dark: 0.05 },
-    comps: ["cover", "masonry", "collage", "booth"], compWeights: [3, 3, 3, 2],
+    doodle: ["#c9a96a", "#f3ead8", "#d98b9b", "#c9a96a"], comps: ["cover", "masonry", "collage", "booth"], compWeights: [3, 3, 3, 2],
     cards: ["darkItalic", "greyCond", "whiteCond", "taupeCaps", "greyType"],
     strips: ["accentCaps", "darkSerif", "whiteSerif", "label", "accentItalic"],
     titles: ["editorial", "script"], frames: { white: 0.25, polaroid: 0 }, pins: 0, tape: 0.1, art: 0.6
@@ -47,7 +47,7 @@ window.LOOKS = {
       { name: "Linen", bg: "#e9e4d6", bgPaper: "#f3efe4", cream: "#f8f5eb", taupe: "#d6d4bd", grey: "#e3e1d8", white: "#fdfcf7", sticky: "#edebd0", dark: "#33402e", accent: "#8a6e4b", light: "#f8f6ee", ink: "#2c3527", line: "#4f5d44", leaf: "#86996b", tape: "#e5ddc4" }
     ],
     grade: { warm: 0.1, green: 0.06, bwShare: 0.15, fade: 0.06, desat: 0.12 },
-    comps: ["arches", "scrapbook", "collage", "booth"], compWeights: [3, 3, 2, 2],
+    doodle: ["#e79aa8", "#7f9566", "#e8c46a", "#c97a5a", "#ffffff"], comps: ["arches", "scrapbook", "collage", "booth"], compWeights: [3, 3, 2, 2],
     cards: ["greyType", "creamSerif", "sticky", "lined", "taupeCaps"],
     strips: ["tape", "accentItalic", "tornBold", "darkSerif", "script"],
     titles: ["script", "harvest"], frames: { white: 0.4, polaroid: 0.3 }, pins: 0.2, tape: 0.5, art: 1.3
@@ -59,7 +59,7 @@ window.LOOKS = {
       { name: "Stone", bg: "#d8d3cb", bgPaper: "#e6e1d9", cream: "#fbfaf8", taupe: "#dcd6cc", grey: "#d6d3ce", white: "#ffffff", sticky: "#efeae2", dark: "#1d1b19", accent: "#8b6f52", light: "#ffffff", ink: "#1d1b19", line: "#1d1b19", leaf: "#9d9c92", tape: "#e3dfd7" }
     ],
     grade: { bwShare: 0.45, desat: 0.15, contrast: 0.05 },
-    comps: ["masonry", "arches", "cover"], compWeights: [3, 3, 2],
+    doodle: ["#161616", "#d23b3b", "#161616", "#e9a3a8"], comps: ["masonry", "arches", "cover"], compWeights: [3, 3, 2],
     cards: ["whiteCond", "taupeCaps", "greyType", "darkItalic"],
     strips: ["label", "darkSerif", "whiteSerif", "accentCaps"],
     titles: ["editorial", "harvest"], frames: { white: 0.2, polaroid: 0 }, pins: 0, tape: 0, art: 0.5
@@ -71,7 +71,7 @@ window.LOOKS = {
       { name: "Cobalt", bg: "#1d3b8f", bgPaper: "#f3e6d2", cream: "#fff7ea", taupe: "#f6c7a0", grey: "#ece2d3", white: "#fffdf8", sticky: "#ffd36b", dark: "#16295f", accent: "#e0662f", light: "#fff8ec", ink: "#1b1916", line: "#1d3b8f", leaf: "#3f8a5b", tape: "#f4d58d" }
     ],
     grade: { warm: 0.08, sat: 0.08, bwShare: 0.1 },
-    comps: ["collage", "booth", "cover", "scrapbook"], compWeights: [3, 3, 2, 2],
+    doodle: ["#ff4f8b", "#1d3b8f", "#ffc53d", "#3f8a5b", "#d9532b"], comps: ["collage", "booth", "cover", "scrapbook"], compWeights: [3, 3, 2, 2],
     cards: ["whiteCond", "sticky", "creamSerif", "greyCond", "lined"],
     strips: ["accentCaps", "label", "darkSerif", "tape", "tornBold"],
     titles: ["poster", "harvest"], frames: { white: 0.35, polaroid: 0.1 }, pins: 0.3, tape: 0.4, art: 0.8
@@ -79,27 +79,38 @@ window.LOOKS = {
 };
 
 window.AREAS = {
-  style: { label: "Style & glow", short: "Style", parent: "her" },
-  boss: { label: "Boss & the office", short: "The office", parent: "career" },
-  stage: { label: "On stage", short: "The stage", parent: "career" },
-  wins: { label: "Wins & big deals", short: "Wins", parent: "career" },
-  wealth: { label: "Wealth & investing", short: "Wealth", parent: "money" },
-  car: { label: "Dream car", short: "Dream car", parent: "money" },
-  love: { label: "Love & romance", short: "Love", parent: "love" },
-  wedding: { label: "Wedding", short: "Wedding", parent: "love" },
+  her: { label: "Her: style & glow", short: "Her", parent: "her" },
+  career: { label: "Career & work", short: "Career", parent: "career" },
+  money: { label: "Money & investment", short: "Wealth", parent: "money" },
+  love: { label: "Love & marriage", short: "Love", parent: "love" },
   family: { label: "Family & motherhood", short: "Family", parent: "family" },
-  home: { label: "Dream home", short: "Home", parent: "home" },
+  home: { label: "Home", short: "Home", parent: "home" },
   travel: { label: "Travel", short: "Travel", parent: "travel" },
-  jetset: { label: "First class living", short: "First class", parent: "travel" },
-  fitness: { label: "Fitness", short: "Fitness", parent: "health" },
-  eating: { label: "Eating well", short: "Nourish", parent: "health" },
-  rest: { label: "Rest & self-care", short: "Rest", parent: "peace" },
-  metime: { label: "Me-time & boundaries", short: "Me-time", parent: "peace" },
-  friends: { label: "Sisterhood", short: "Sisterhood", parent: "friends" },
-  faith: { label: "Faith", short: "Faith", parent: "faith" },
+  health: { label: "Health & fitness", short: "Health", parent: "health" },
+  peace: { label: "Peace & me-time", short: "Rest", parent: "peace" },
+  friends: { label: "Friends & sisterhood", short: "Sisterhood", parent: "friends" },
+  faith: { label: "Faith & purpose", short: "Faith", parent: "faith" },
   learning: { label: "Learning & growth", short: "Growth", parent: "learning" },
   mine: { label: "My photos", short: "Mine", parent: "her" }
 };
+
+// The styles she chooses from: each is a look, a design and a colour set, named so the choice is obvious.
+window.STYLES = [
+  { key: "old-money", name: "Old Money", feel: "Espresso, cream and quiet wealth", look: "harvest", comp: "collage", pal: 0 },
+  { key: "dear-diary", name: "Dear Diary", feel: "Polaroids, leaves and little doodles", look: "harvest", comp: "scrapbook", pal: 1 },
+  { key: "cover-girl", name: "Cover Girl", feel: "Your own magazine cover", look: "midnight", comp: "cover", pal: 0 },
+  { key: "soft-life", name: "Soft Life Era", feel: "Blush, bows and slow mornings", look: "softlife", comp: "scrapbook", pal: 0 },
+  { key: "pearls-arches", name: "Pearls & Arches", feel: "Arched frames on pearl paper", look: "softlife", comp: "arches", pal: 1 },
+  { key: "black-card", name: "Black Card", feel: "Black, gold and after-dark glamour", look: "midnight", comp: "collage", pal: 0 },
+  { key: "after-hours", name: "After Hours", feel: "Photo strips in black and gold", look: "midnight", comp: "booth", pal: 0 },
+  { key: "full-bloom", name: "In Full Bloom", feel: "Sage, linen and growing things", look: "garden", comp: "arches", pal: 0 },
+  { key: "garden-party", name: "Garden Party", feel: "Flowers, prints and watercolour", look: "garden", comp: "scrapbook", pal: 1, bg: "wash" },
+  { key: "corner-office", name: "Corner Office", feel: "Crisp white, black ink, clean lines", look: "gallery", comp: "masonry", pal: 0 },
+  { key: "front-page", name: "Front Page", feel: "Bold headline, big photo", look: "gallery", comp: "cover", pal: 1 },
+  { key: "owambe", name: "Owambe", feel: "Bold colour, big joy, Lagos energy", look: "lagospop", comp: "collage", pal: 0 },
+  { key: "photo-booth", name: "Photo Booth", feel: "Sunny strips and stickers", look: "lagospop", comp: "booth", pal: 0 },
+  { key: "kraft-journal", name: "Kraft Journal", feel: "Brown paper, tape and typewriter", look: "harvest", comp: "scrapbook", pal: 2, bg: "kraft" }
+];
 
 // Backgrounds she can choose. "look" keeps the look's own colour.
 window.BACKGROUNDS = [
@@ -121,31 +132,24 @@ window.BACKGROUNDS = [
 
 // Words and affirmations by category, so every woman sees ones that fit what she chose.
 window.THEMES = {
-  style: { f: ["Radiant", "Magnetic", "Elegant", "Poised", "Polished", "Glowing", "Unbothered", "Effortless", "Striking", "Classy"], a: ["I am becoming her", "I move with grace and quiet confidence", "I dress for the life I am walking into", "My presence is felt before I speak", "I take up space and I belong there", "Elegance is my everyday"] },
-  boss: { f: ["Leadership", "Ambitious", "Focused", "Promoted", "Respected", "Decisive", "Executive", "Unstoppable", "Sharp"], a: ["I am paid well for my brilliance", "I lead with clarity and courage", "My work speaks for me in rooms I am not in", "I am the one they call", "Promotion finds me ready", "Big rooms are my rooms"] },
-  stage: { f: ["Visibility", "Voice", "Momentum", "Bold", "Heard", "Commanding", "Seen", "Fearless"], a: ["My voice changes rooms", "I speak and people listen", "I am seen for what I bring", "The stage is mine", "Every room I enter gets better"] },
-  wins: { f: ["Momentum", "Winning", "Funded", "Awarded", "Breakthrough", "Victory", "Signed", "Celebrated"], a: ["Doors open for me", "Yes comes to me easily", "I win and I keep winning", "My ideas get funded", "Every no makes room for a bigger yes"] },
-  wealth: { f: ["Abundant", "Affluent", "Secure", "Prosperous", "Investor", "Generous", "Rich", "Owner", "Liquid"], a: ["Money comes to me easily and often", "Everything I touch prospers", "My income keeps growing", "I am building wealth that outlives me", "I am a good steward of great wealth", "I can afford the life I want"] },
-  car: { f: ["Keys", "Drive", "Luxury", "Arrived", "Comfort", "Upgrade", "Mine"], a: ["I drive the car I prayed for", "My keys, my name, my choice", "I arrive in style", "Upgrades come to me easily"] },
-  love: { f: ["Loved", "Cherished", "Adored", "Safe", "Chosen", "Romance", "Tender", "Desired"], a: ["I am loved out loud", "Love finds me ready", "I give and receive love freely", "I am chosen every day", "I am safe in love"] },
-  wedding: { f: ["Forever", "Covenant", "Bride", "Union", "Wife", "Blessed", "Celebrated", "Chosen"], a: ["My love story is soft and steady", "I am marrying my best friend", "Our union is blessed", "I am celebrated and adored", "Love that stays finds me"] },
+  her: { f: ["Radiant", "Magnetic", "Elegant", "Poised", "Polished", "Glowing", "Unbothered", "Effortless", "Striking", "Classy"], a: ["I am becoming her", "I move with grace and quiet confidence", "I dress for the life I am walking into", "My presence is felt before I speak", "I take up space and I belong there", "Elegance is my everyday"] },
+  career: { f: ["Leadership", "Visibility", "Momentum", "Ambitious", "Voice", "Winning", "Focused", "Funded", "Promoted", "Bold", "Awarded", "Respected", "Heard", "Breakthrough", "Decisive", "Commanding", "Victory", "Executive", "Seen", "Signed", "Unstoppable", "Fearless", "Celebrated", "Sharp"], a: ["I am paid well for my brilliance", "My voice changes rooms", "Doors open for me", "I lead with clarity and courage", "I speak and people listen", "Yes comes to me easily", "My work speaks for me in rooms I am not in", "I am seen for what I bring", "I win and I keep winning", "I am the one they call", "The stage is mine", "My ideas get funded", "Promotion finds me ready", "Every room I enter gets better", "Every no makes room for a bigger yes", "Big rooms are my rooms"] },
+  money: { f: ["Abundant", "Keys", "Affluent", "Drive", "Secure", "Luxury", "Prosperous", "Arrived", "Investor", "Comfort", "Generous", "Upgrade", "Rich", "Mine", "Owner", "Liquid"], a: ["Money comes to me easily and often", "I drive the car I prayed for", "Everything I touch prospers", "My keys, my name, my choice", "My income keeps growing", "I arrive in style", "I am building wealth that outlives me", "Upgrades come to me easily", "I am a good steward of great wealth", "I can afford the life I want"] },
+  love: { f: ["Loved", "Forever", "Cherished", "Covenant", "Adored", "Bride", "Safe", "Union", "Chosen", "Wife", "Romance", "Blessed", "Tender", "Celebrated", "Desired"], a: ["I am loved out loud", "My love story is soft and steady", "Love finds me ready", "I am marrying my best friend", "I give and receive love freely", "Our union is blessed", "I am chosen every day", "I am celebrated and adored", "I am safe in love", "Love that stays finds me"] },
   family: { f: ["Grateful", "Nurtured", "Present", "Blessed", "Legacy", "Warmth", "Patient", "Laughter"], a: ["My home is full of peace and love", "I am raising a legacy", "There is enough of me to go round", "My family is my soft place", "We are growing together"] },
   home: { f: ["Sanctuary", "Grounded", "Settled", "Cosy", "Beauty", "Order", "Keys", "Rooted", "Nested"], a: ["My home is my sanctuary", "I live in the home I prayed for", "I hold the keys to my own space", "Everything in my space brings me peace"] },
-  travel: { f: ["Expansive", "Adventure", "Wanderlust", "Curious", "Alive", "Explorer", "Sunlit", "Passport", "Worldly"], a: ["The world is my playground", "I see the world on my own terms", "New places find me wide awake", "My passport stays busy", "I collect sunsets and stories"] },
-  jetset: { f: ["First class", "Jet-set", "Elevated", "Effortless", "Luxury", "Seamless", "Unhurried"], a: ["I travel in comfort and style", "First class is my standard", "I go where I want, how I want", "Ease follows me everywhere"] },
-  fitness: { f: ["Strong", "Fit", "Energised", "Disciplined", "Vital", "Toned", "Powerful", "Consistent"], a: ["I am healthy, strong and glowing", "I move my body with love", "My body is my home and I honour it", "I show up for myself every day", "Strong is my standard"] },
-  eating: { f: ["Nourished", "Healthy", "Vital", "Glowing", "Light", "Balanced", "Fresh", "Whole"], a: ["I nourish myself well", "Good food is self-respect", "My body thanks me every day", "I fuel the woman I am becoming"] },
-  rest: { f: ["Rested", "Calm", "Still", "Soft", "Unhurried", "Restored", "Gentle", "Ease"], a: ["Rest is part of my success", "I am allowed to slow down", "Ease is my new normal", "I sleep deeply and wake rested", "Peace is my priority"] },
-  metime: { f: ["Boundaries", "Peace", "Present", "Protected", "Whole", "Quiet", "Free", "Unbothered"], a: ["I protect my peace", "No is a full sentence", "I release what I cannot control", "Time with me is never wasted", "I choose myself without guilt"] },
+  travel: { f: ["Expansive", "First class", "Adventure", "Jet-set", "Wanderlust", "Elevated", "Curious", "Effortless", "Alive", "Luxury", "Explorer", "Seamless", "Sunlit", "Unhurried", "Passport", "Worldly"], a: ["The world is my playground", "I travel in comfort and style", "I see the world on my own terms", "First class is my standard", "New places find me wide awake", "I go where I want, how I want", "My passport stays busy", "Ease follows me everywhere", "I collect sunsets and stories"] },
+  health: { f: ["Strong", "Nourished", "Fit", "Healthy", "Energised", "Vital", "Disciplined", "Glowing", "Light", "Toned", "Balanced", "Powerful", "Fresh", "Consistent", "Whole"], a: ["I am healthy, strong and glowing", "I nourish myself well", "I move my body with love", "Good food is self-respect", "My body is my home and I honour it", "My body thanks me every day", "I show up for myself every day", "I fuel the woman I am becoming", "Strong is my standard"] },
+  peace: { f: ["Rested", "Boundaries", "Calm", "Peace", "Still", "Present", "Soft", "Protected", "Unhurried", "Whole", "Restored", "Quiet", "Gentle", "Free", "Ease", "Unbothered"], a: ["Rest is part of my success", "I protect my peace", "I am allowed to slow down", "No is a full sentence", "Ease is my new normal", "I release what I cannot control", "I sleep deeply and wake rested", "Time with me is never wasted", "Peace is my priority", "I choose myself without guilt"] },
   friends: { f: ["Sisterhood", "Celebrated", "Belonging", "Laughter", "Loyal", "Community", "Fun", "Delight", "Kindred"], a: ["My circle is rich in love and ambition", "I am surrounded by women who win", "I am celebrated, not tolerated", "I attract good people everywhere I go", "We rise together"] },
-  faith: { f: ["Favoured", "Grace", "Blessed", "Faithful", "Anchored", "Trust", "Light", "Covered", "Hopeful"], a: ["I am covered by grace", "What is meant for me will find me", "My steps are ordered", "I walk by faith"], christian: ["I am fearfully and wonderfully made", "God's favour surrounds me"], muslim: ["Alhamdulillah for every season", "What is written for me will reach me"] },
+  faith: { f: ["Favoured", "Grace", "Blessed", "Faithful", "Anchored", "Trust", "Light", "Covered", "Hopeful"], a: ["I am covered by grace", "What is meant for me will find me", "My steps are ordered", "I walk by faith"], christian: ["I am fearfully and wonderfully made", "God's favour surrounds me"], muslim: ["Alhamdulillah for every season", "What is written for me will reach me"]  },
   learning: { f: ["Growth", "Curious", "Wise", "Disciplined", "Capable", "Evolving", "Scholar", "Skilled", "Bright", "Graduate"], a: ["I keep my promises to myself", "I learn fast and I use it", "Every skill I build pays me back", "I am always becoming better", "My mind is my best asset"] },
 };
-window.THEMES.mine = window.THEMES.style;
+window.THEMES.mine = window.THEMES.her;
 // "More" lists are every category's words together
 window.FEELINGS = []; window.AFFIRMATIONS = [];
 Object.values(window.THEMES).forEach((t) => { t.f.forEach((w) => { if (!window.FEELINGS.includes(w)) window.FEELINGS.push(w); }); t.a.concat(t.christian || [], t.muslim || []).forEach((w) => { if (!window.AFFIRMATIONS.includes(w)) window.AFFIRMATIONS.push(w); }); });
 // which category each word belongs to, so the board can place it beside matching photos
 window.WORD_HOME = {}; Object.entries(window.THEMES).forEach(([k, t]) => { if (k === 'mine') return; t.f.concat(t.a, t.christian || [], t.muslim || []).forEach((w) => { if (!window.WORD_HOME[w]) window.WORD_HOME[w] = k; }); });
 // Related themes lend photos when she picks only one or two, so her board is never thin.
-window.RELATED = { style: ["jetset", "rest", "wealth"], boss: ["stage", "wins", "style"], stage: ["boss", "wins", "style"], wins: ["boss", "stage", "wealth"], wealth: ["car", "home", "jetset"], car: ["wealth", "style", "home"], love: ["wedding", "family", "style"], wedding: ["love", "family", "friends"], family: ["home", "love", "rest"], home: ["rest", "family", "style"], travel: ["jetset", "style", "metime"], jetset: ["travel", "wealth", "style"], fitness: ["eating", "rest", "style"], eating: ["fitness", "rest", "home"], rest: ["metime", "home", "style"], metime: ["rest", "travel", "style"], friends: ["style", "travel", "love"], faith: ["rest", "family", "metime"], learning: ["boss", "style", "rest"], mine: ["style", "rest", "travel"] };
+window.RELATED = { her: ["travel", "peace", "money"], career: ["her", "money", "learning"], money: ["home", "travel", "her"], love: ["family", "her", "peace"], family: ["love", "home", "her"], home: ["peace", "family", "her"], travel: ["her", "peace", "money"], health: ["peace", "her", "travel"], peace: ["her", "health", "travel"], friends: ["her", "love", "travel"], faith: ["peace", "her", "family"], learning: ["career", "her", "peace"], mine: ["her", "peace", "travel"] };
