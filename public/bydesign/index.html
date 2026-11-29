@@ -16,7 +16,7 @@
 </div>
 
 <header class="top">
-  <button id="back" class="iconbtn" aria-label="Back" hidden>&larr;</button>
+  <button id="back" class="iconbtn backtop" aria-label="Back" hidden>&larr; Back</button>
   <div class="brand"><span class="dot"></span>By Design</div>
   <div id="steps" class="steps" aria-hidden="true"></div>
 </header>
@@ -71,12 +71,13 @@
 
 <section class="screen" id="s-plan" data-step="5">
   <p class="kicker">Plan</p>
-  <h2>Your if-then plan for that obstacle.</h2>
-  <label class="field">If
-    <textarea id="f-if" maxlength="60" rows="2"></textarea><span class="count" data-for="f-if"></span>
+  <h2>When that shows up, what will you do?</h2>
+  <p class="help">Keep it small and specific, something you can do in that very moment.</p>
+  <label class="field">When
+    <textarea id="f-if" maxlength="60" rows="2" placeholder="e.g. I start doubting myself before a meeting"></textarea><span class="count" data-for="f-if"></span>
   </label>
-  <label class="field">then I will
-    <textarea id="f-then" maxlength="70" rows="2"></textarea><span class="count" data-for="f-then"></span>
+  <label class="field">I will
+    <textarea id="f-then" maxlength="70" rows="2" placeholder="e.g. write down one thing I know I'm good at"></textarea><span class="count" data-for="f-then"></span>
   </label>
   <button class="btn primary next">Next</button>
 </section>
@@ -84,7 +85,7 @@
 <section class="screen" id="s-areas" data-step="6">
   <p class="kicker">Your year in pictures</p>
   <h2>Which parts of your life is 2027 about?</h2>
-  <p class="help">Pick 1 to 4. If you pick just one or two, we'll add a few close photos so your board still feels full.</p>
+  <p class="help">Pick as many as feel true, up to 8. If you pick just one or two, we'll add a few close photos so your board still feels full.</p>
   <div id="area-tiles" class="tiles"></div>
   <button class="btn primary next" id="areas-next" disabled>Next</button>
 </section>
@@ -107,7 +108,8 @@
 <section class="screen" id="s-pick" data-step="7">
   <p class="kicker" id="pick-kicker">Choose your photos</p>
   <h2 id="pick-title">Tap the photos you love</h2>
-  <p class="help">Or let us choose. You can also add up to 3 of your own.</p>
+  <p class="help">Everything you chose is mixed together below. Tap a name to see just that part of your life, or let us choose.</p>
+  <div id="pick-filters" class="chips filters"></div>
   <div class="pickbar"><span id="pick-count">0 picked</span><button class="btn small ghost" id="pick-auto">Choose for me</button></div>
   <div id="pick-grid" class="grid"></div>
   <input type="file" id="upload" accept="image/*" multiple hidden>
@@ -127,7 +129,7 @@
 <section class="screen" id="s-affirm" data-step="8">
   <p class="kicker">Your affirmations</p>
   <h2>What do you want to tell yourself every time you pick up your phone?</h2>
-  <p class="help">Pick 1 to 4, or write your own. If you pick just one, we'll add one that matches your themes.</p>
+  <p class="help">Pick up to 6, or write your own. If you pick just one, we'll add one that matches your themes.</p>
   <div id="aff-chips" class="chips aff"></div>
   <label class="field">Write your own<input id="aff-own" maxlength="60" placeholder="e.g. I am the one they call"></label>
   <button class="btn small" id="aff-add">Add</button>

@@ -22,6 +22,11 @@
   if (!S.seed) S.seed = rand();
   if (!S.photoSeed) S.photoSeed = rand();
   if (!S.textSeed) S.textSeed = rand();
+  // older saves used broader areas; map them onto the new categories
+  const OLD = { her: "style", career: "boss", money: "wealth", health: "fitness", peace: "rest" };
+  S.areas = (S.areas || []).map((a) => OLD[a] || a).filter((a, i, l) => window.AREAS[a] && l.indexOf(a) === i);
+  Object.keys(S.picks || {}).forEach((k) => { if (OLD[k]) { S.picks[OLD[k]] = (S.picks[OLD[k]] || []).concat(S.picks[k]); delete S.picks[k]; } });
+  if (S.trad && S.trad.love && !S.trad.wedding) S.trad.wedding = S.trad.love;
   if (!window.BoardEngine.comps.includes(S.comp)) S.comp = "collage";
 
   let BANK = [], BYID = {};
@@ -68,7 +73,7 @@
 
   // ---------------- photo choice ----------------
   function allowed(b) {
-    if (b.a !== "love" && b.a !== "faith") return true;
+    if (b.a !== "wedding" && b.a !== "faith") return true;
     const sel = (S.trad && S.trad[b.a]) || ["all"];
     if (sel.includes("all") || !b.t || b.t === "general") return true;
     return sel.includes(b.t);
@@ -78,9 +83,9 @@
   // Her uploads first, then her picks, then the engine's choices, spread evenly across her areas.
   function buildPhotoIds() {
     const rng = E.R(S.photoSeed);
-    const areas = S.areas.length ? S.areas : ["her"];
+    const areas = (S.areas.length ? S.areas : ["style"]).concat(uploadsFor("mine").length ? ["mine"] : []);
     const queues = areas.map((a) => {
-      const pri = uploadsFor(a).map((u) => u.id).concat((S.picks[a] || []).filter((id) => BYID[id]));
+      const pri = rng.shuffle(uploadsFor(a).map((u) => u.id)).concat(rng.shuffle((S.picks[a] || []).filter((id) => BYID[id])));
       const used = new Set(pri);
       const fill = BANK.filter((b) => b.a === a && allowed(b) && !used.has(b.id))
         .map((b) => ({ id: b.id, s: rng() + ((b.lk || []).includes(S.look) ? 0.35 : 0) }))
@@ -88,12 +93,13 @@
       return { pri, fill };
     });
     const out = [];
-    for (let i = 0, more = true; more; i++) { more = false; queues.forEach((q) => { if (i < q.pri.length) { out.push(q.pri[i]); more = true; } }); }
+    const qs = rng.shuffle(queues);
+    for (let i = 0, more = true; more; i++) { more = false; qs.forEach((q) => { if (i < q.pri.length) { out.push(q.pri[i]); more = true; } }); }
     // with one or two themes, her themes fill most of the board and close themes add variety, so it is never thin
     const mine = Math.round(N_PHOTOS * (areas.length === 1 ? 0.7 : areas.length === 2 ? 0.85 : 1));
     for (let i = 0; out.length < mine; i++) {
       let any = false;
-      queues.forEach((q) => { if (out.length < mine && i < q.fill.length) { out.push(q.fill[i]); any = true; } });
+      qs.forEach((q) => { if (out.length < mine && i < q.fill.length) { out.push(q.fill[i]); any = true; } });
       if (!any) break;
     }
     const related = []; areas.forEach((a) => ((window.RELATED || {})[a] || []).forEach((r) => { if (!areas.includes(r) && !related.includes(r)) related.push(r); }));
@@ -114,8 +120,7 @@
       let im; try { im = await img(`bank/${q === "thumb" ? "thumb" : "full"}/${id}.webp`); } catch (e) { return null; }
       return {
         img: im, focal: b.f || [0.5, 0.38], faces: b.fc || [], small: !!b.sm, id, area: b.a,
-        bw: E.R(E.hash(id) ^ S.photoSeed).chance(bwShare),
-        heroScore: (isPicked(id) ? 2 : 0) + (b.a === "her" ? 1.5 : 0) + (["travel", "peace", "money"].includes(b.a) ? 0.5 : 0)
+        bw: E.R(E.hash(id) ^ S.photoSeed).chance(bwShare)
       };
     }));
     return list.filter(Boolean);
@@ -182,10 +187,10 @@
     if (ENTER[id]) ENTER[id]();
   }
   $("#back").addEventListener("click", () => {
-    if (cur === "s-pick" && pickIdx > 0) { pickIdx--; renderPick(); window.scrollTo(0, 0); return; }
     const prev = hist.pop(); if (prev) go(prev, false);
   });
-  const needsTrad = () => S.areas.includes("love") || S.areas.includes("faith");
+  $$(".screen").forEach((sc) => { if (sc.id === "s-welcome") return; const b = document.createElement("button"); b.className = "btn ghost backlink"; b.textContent = "← Back"; b.addEventListener("click", () => $("#back").click()); sc.appendChild(b); });
+  const needsTrad = () => S.areas.includes("wedding") || S.areas.includes("faith");
 
   const FIELDS = { name: "f-name", word: "f-word", wish: "f-wish", outcome: "f-outcome", obstacle: "f-obstacle", if: "f-if", then: "f-then" };
   const REQUIRED = { "s-welcome": ["name"], "s-word": ["word"], "s-wish": ["wish"], "s-outcome": ["outcome"], "s-obstacle": ["obstacle"], "s-plan": ["if", "then"] };
@@ -237,13 +242,12 @@
 
   // ---------------- areas ----------------
   function areaCover(a) {
-    const prefer = { her: "her", love: "general" };
-    const list = BANK.filter((b) => b.a === a && !b.sm && (a !== "love" || b.t === "general"));
+    const list = BANK.filter((b) => b.a === a && !b.sm && (a !== "wedding" || b.t === "general"));
     return list.length ? list[E.hash(a) % list.length].id : null;
   }
   function renderAreas() {
     const box = $("#area-tiles");
-    box.innerHTML = Object.entries(AREAS).map(([k, v]) => {
+    box.innerHTML = Object.entries(AREAS).filter(([k]) => k !== "mine").map(([k, v]) => {
       const id = areaCover(k);
       return `<button class="tile ${S.areas.includes(k) ? "on" : ""}" data-a="${k}">${id ? `<img src="bank/thumb/${id}.webp" alt="" loading="lazy">` : ""}<span>${v.label}</span></button>`;
     }).join("");
@@ -252,7 +256,7 @@
   $("#area-tiles").addEventListener("click", (e) => {
     const t = e.target.closest(".tile"); if (!t) return;
     const a = t.dataset.a, i = S.areas.indexOf(a);
-    if (i >= 0) S.areas.splice(i, 1); else { if (S.areas.length >= 4) return toast("Pick up to 4. Tap one to remove it first."); S.areas.push(a); }
+    if (i >= 0) S.areas.splice(i, 1); else { if (S.areas.length >= 8) return toast("Pick up to 8. Tap one to remove it first."); S.areas.push(a); }
     S.photoIds = null; save(); renderAreas();
   });
 
@@ -263,14 +267,14 @@
   };
   function renderTrad() {
     ["love", "faith"].forEach((g) => {
-      $("#trad-" + g).hidden = !S.areas.includes(g);
-      const sel = S.trad[g] || ["all"];
+      $("#trad-" + g).hidden = !S.areas.includes(g === "love" ? "wedding" : g);
+      const sel = S.trad[g === "love" ? "wedding" : g] || ["all"];
       $(`.chips[data-group="${g}"]`).innerHTML = TRAD[g].map(([k, l]) => `<button class="chip ${sel.includes(k) ? "on" : ""}" data-k="${k}">${l}</button>`).join("");
     });
   }
   $$(".chips[data-group]").forEach((box) => box.addEventListener("click", (e) => {
     const c = e.target.closest(".chip"); if (!c) return;
-    const g = box.dataset.group, k = c.dataset.k;
+    const g = box.dataset.group === "love" ? "wedding" : box.dataset.group, k = c.dataset.k;
     let sel = (S.trad[g] || []).filter((x) => x !== "all");
     if (k === "all") sel = ["all"];
     else if (sel.includes(k)) sel = sel.filter((x) => x !== k); else sel.push(k);
@@ -282,42 +286,47 @@
   }));
 
   // ---------------- choose photos ----------------
-  function renderPick() {
-    const a = S.areas[pickIdx]; if (!a) return go("s-feel");
-    $("#pick-kicker").textContent = `Choose your photos · ${pickIdx + 1} of ${S.areas.length}`;
-    $("#pick-title").textContent = AREAS[a].label;
-    const picks = S.picks[a] || [];
-    const ups = uploadsFor(a);
-    const bank = BANK.filter((b) => b.a === a && allowed(b));
-    let h = "";
-    if (ups.length < MAX_UP) h += `<button class="ph up" data-up="${a}"><b>+</b>Upload my own</button>`;
-    h += ups.map((u) => `<div class="ph"><img src="${u.url}" alt=""><span class="mine">Mine</span><button class="x" data-del="${u.id}" aria-label="Remove">×</button></div>`).join("");
-    h += bank.map((b) => `<button class="ph ${picks.includes(b.id) ? "on" : ""}" data-id="${b.id}"><img src="bank/thumb/${b.id}.webp" alt="" loading="lazy"></button>`).join("");
-    $("#pick-grid").innerHTML = h;
-    const n = picks.length + ups.length;
-    $("#pick-count").textContent = n ? `${n} chosen` : "We'll choose for you";
-    $("#pick-next").textContent = pickIdx < S.areas.length - 1 ? `Next: ${AREAS[S.areas[pickIdx + 1]].label}` : "Next";
+  // One screen with all her categories mixed together, so she sees variety straight away.
+  // The chips at the top narrow it to one category when she wants.
+  let pickFilter = "all";
+  function mixedBank() {
+    const rng = E.R(S.seed ^ 0x9e3779b9);
+    const cats = pickFilter === "all" ? S.areas : [pickFilter];
+    const rr = (lists) => { const out = []; for (let i = 0; ; i++) { let any = false; lists.forEach((l) => { if (l[i]) { out.push(l[i]); any = true; } }); if (!any) return out; } };
+    return rr(cats.map((a) => { const byQ = {}; BANK.filter((b) => b.a === a && allowed(b)).forEach((b) => { (byQ[b.q || ""] = byQ[b.q || ""] || []).push(b); }); return rr(rng.shuffle(Object.values(byQ).map((l) => rng.shuffle(l)))); }));
   }
+  const pickTotal = () => S.areas.reduce((n, a) => n + (S.picks[a] || []).length + uploadsFor(a).length, 0) + uploadsFor("mine").length;
+  function renderPick() {
+    if (!S.areas.length) return go("s-feel");
+    if (pickFilter !== "all" && !S.areas.includes(pickFilter)) pickFilter = "all";
+    $("#pick-kicker").textContent = "Choose your photos";
+    $("#pick-title").textContent = "Tap the photos you love";
+    $("#pick-filters").innerHTML = [["all", "All"]].concat(S.areas.map((a) => [a, AREAS[a].label])).map(([k, l]) => `<button class="chip ${pickFilter === k ? "on" : ""}" data-f="${k}">${l}</button>`).join("");
+    const upArea = pickFilter === "all" ? "mine" : pickFilter;
+    const ups = pickFilter === "all" ? S.areas.concat(["mine"]).flatMap((a) => uploadsFor(a)) : uploadsFor(pickFilter);
+    let h = "";
+    if (uploadsFor(upArea).length < (upArea === "mine" ? 6 : MAX_UP)) h += `<button class="ph up" data-up="${upArea}"><b>+</b>Upload my own</button>`;
+    h += ups.map((u) => `<div class="ph"><img src="${u.url}" alt=""><span class="mine">Mine</span><button class="x" data-del="${u.id}" aria-label="Remove">×</button></div>`).join("");
+    h += mixedBank().map((b) => `<button class="ph ${(S.picks[b.a] || []).includes(b.id) ? "on" : ""}" data-id="${b.id}"><img src="bank/thumb/${b.id}.webp" alt="" loading="lazy"></button>`).join("");
+    $("#pick-grid").innerHTML = h;
+    const n = pickTotal();
+    $("#pick-count").textContent = n ? `${n} chosen` : "We'll choose for you";
+  }
+  $("#pick-filters").addEventListener("click", (e) => { const c = e.target.closest("[data-f]"); if (!c) return; pickFilter = c.dataset.f; renderPick(); });
   $("#pick-grid").addEventListener("click", async (e) => {
-    const a = S.areas[pickIdx];
     const del = e.target.closest("[data-del]");
     if (del) { await removeUpload(del.dataset.del); return renderPick(); }
-    if (e.target.closest("[data-up]")) return askUpload(a, () => renderPick());
+    const up = e.target.closest("[data-up]"); if (up) return askUpload(up.dataset.up, () => renderPick());
     const t = e.target.closest(".ph[data-id]"); if (!t) return;
-    const id = t.dataset.id; const l = S.picks[a] || (S.picks[a] = []);
+    const id = t.dataset.id; const a = BYID[id].a; const l = S.picks[a] || (S.picks[a] = []);
     const i = l.indexOf(id);
-    if (i >= 0) l.splice(i, 1); else { if (l.length >= MAX_PICKS) return toast(`Up to ${MAX_PICKS} per area. The rest we'll choose to match.`); l.push(id); }
+    if (i >= 0) l.splice(i, 1); else { if (l.length >= MAX_PICKS) return toast(`Up to ${MAX_PICKS} from ${AREAS[a].label}. We'll choose the rest to match.`); l.push(id); }
     S.photoIds = null; save();
     t.classList.toggle("on", i < 0);
-    const n = l.length + uploadsFor(a).length;
-    $("#pick-count").textContent = n ? `${n} chosen` : "We'll choose for you";
+    const n = pickTotal(); $("#pick-count").textContent = n ? `${n} chosen` : "We'll choose for you";
   });
-  $("#pick-auto").addEventListener("click", () => { S.picks[S.areas[pickIdx]] = []; S.photoIds = null; save(); advancePick(); });
-  $("#pick-next").addEventListener("click", advancePick);
-  function advancePick() {
-    if (pickIdx < S.areas.length - 1) { pickIdx++; renderPick(); window.scrollTo(0, 0); }
-    else go("s-feel");
-  }
+  $("#pick-auto").addEventListener("click", () => { S.areas.forEach((a) => { S.picks[a] = []; }); S.photoIds = null; save(); go("s-feel"); });
+  $("#pick-next").addEventListener("click", () => go("s-feel"));
 
   // uploads
   let uploadCb = null, uploadArea = null;
@@ -385,12 +394,12 @@
   }
   $("#aff-chips").addEventListener("click", (e) => {
     const c = e.target.closest(".chip"); if (!c) return; const w = c.dataset.w; const i = S.affirmations.indexOf(w);
-    if (i >= 0) S.affirmations.splice(i, 1); else { if (S.affirmations.length >= 4) return toast("Up to 4. Tap one to remove it first."); S.affirmations.push(w); }
+    if (i >= 0) S.affirmations.splice(i, 1); else { if (S.affirmations.length >= 6) return toast("Up to 6. Tap one to remove it first."); S.affirmations.push(w); }
     save(); renderAff();
   });
   $("#aff-add").addEventListener("click", () => {
     const v = $("#aff-own").value.trim(); if (!v) return;
-    S.ownAff = [v].concat((S.ownAff || []).filter((x) => x !== v)); if (!S.affirmations.includes(v)) { if (S.affirmations.length >= 4) S.affirmations.pop(); S.affirmations.unshift(v); }
+    S.ownAff = [v].concat((S.ownAff || []).filter((x) => x !== v)); if (!S.affirmations.includes(v)) { if (S.affirmations.length >= 6) S.affirmations.pop(); S.affirmations.unshift(v); }
     $("#aff-own").value = ""; save(); renderAff();
   });
   ["feel-own", "aff-own"].forEach((id) => $("#" + id).addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); $(id === "feel-own" ? "#feel-add" : "#aff-add").click(); } }));
@@ -471,7 +480,7 @@
     if (act === "background") return openBackgrounds();
     pushUndo();
     if (act === "photos") { S.photoSeed = rand(); S.photoIds = buildPhotoIds(); }
-    if (act === "colours") S.pal = (S.pal + 1) % L.palettes.length;
+    if (act === "colours") { undo.pop(); return openColours(); }
     if (act === "words") S.textSeed = rand();
     if (act === "layout") { const i = L.comps.indexOf(S.comp); S.comp = L.comps[(i + 1) % L.comps.length]; S.seed = rand(); }
     save(); renderRefine();
@@ -501,6 +510,12 @@
     }).join("");
     $("#sheet").hidden = false;
   }
+  function openColours() {
+    sheetMode = "colours"; $("#sheet-title").textContent = "Colours for " + LOOKS[S.look].name;
+    const L = LOOKS[S.look];
+    $("#sheet-grid").innerHTML = L.palettes.map((p, i) => `<button class="ph palopt ${S.pal % L.palettes.length === i ? "on" : ""}" data-pal="${i}"><span class="pal">${[p.bg, p.bgPaper, p.cream, p.accent, p.dark].map((c) => `<i style="background:${c}"></i>`).join("")}</span><span class="bgname">${p.name || "Colours " + (i + 1)}</span></button>`).join("");
+    $("#sheet").hidden = false;
+  }
   function openBgPhotos() {
     sheetMode = "bgphoto"; $("#sheet-title").textContent = "Choose the photo for your background";
     $("#sheet-grid").innerHTML = photoIds().map((id) => `<button class="ph" data-bgid="${id}"><img src="${UP[id] ? UP[id].url : `bank/thumb/${id}.webp`}" alt="" loading="lazy"></button>`).join("");
@@ -523,6 +538,8 @@
   $("#sheet-close").addEventListener("click", closeSheet);
   $("#sheet").addEventListener("click", (e) => { if (e.target.id === "sheet") closeSheet(); });
   $("#sheet-grid").addEventListener("click", (e) => {
+    const po = e.target.closest("[data-pal]");
+    if (po) { pushUndo(); S.pal = +po.dataset.pal; if (S.background && S.background.key !== "look") S.background = { key: "look" }; save(); closeSheet(); return renderRefine(); }
     const bgb = e.target.closest("[data-bg]");
     if (bgb) { if (bgb.dataset.bg === "photo") return openBgPhotos(); pushUndo(); S.background = { key: bgb.dataset.bg }; save(); closeSheet(); return renderRefine(); }
     const bgp = e.target.closest("[data-bgid]");
@@ -615,7 +632,7 @@
 
   const ENTER = {
     "s-word": drawWordPreview,
-    "s-plan": () => { if (!S.if.trim() && S.obstacle.trim()) { S.if = S.obstacle.trim().replace(/[.!]$/, ""); $("#f-if").value = S.if; $("#f-if").dispatchEvent(new Event("input")); } },
+    "s-plan": () => { if (!S.if.trim() && S.obstacle.trim()) { let o = S.obstacle.trim().replace(/[.!]$/, ""); if (!/^(I|I'm|My)\b/.test(o)) o = o.charAt(0).toLowerCase() + o.slice(1); S.if = o; $("#f-if").value = S.if; $("#f-if").dispatchEvent(new Event("input")); } },
     "s-areas": renderAreas,
     "s-trad": renderTrad,
     "s-pick": renderPick,

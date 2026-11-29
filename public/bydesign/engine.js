@@ -383,9 +383,25 @@
     return cells;
   }
   // choose photos for slots: her uploads and picks first, matched to the slot's shape, faces into bigger slots
+  // ---------- meaning ----------
+  // which category a word or phrase belongs to, so it can sit beside photos that mean the same thing
+  const KEYWORDS = [[/marr|wedding|bride|union|husband|wife/i, "wedding"], [/love|heart|romance|adore|cherish/i, "love"], [/car|drive|keys to my car/i, "car"], [/money|rich|wealth|invest|income|million|naira|dollar|afford|prosper|abundan/i, "wealth"], [/home|house|space|sanctuary/i, "home"], [/first class|jet|yacht/i, "jetset"], [/travel|world|passport|trip|fly|sunset/i, "travel"], [/god|faith|grace|pray|allah|bless|favour/i, "faith"], [/fit|strong|gym|body|health|glow/i, "fitness"], [/food|eat|nourish/i, "eating"], [/rest|calm|slow|sleep|ease|soft/i, "rest"], [/peace|boundar|protect|myself|alone/i, "metime"], [/friend|sister|circle|community|women/i, "friends"], [/learn|study|skill|mind|degree|graduat|wise/i, "learning"], [/speak|voice|stage|visib|seen|heard|momentum/i, "stage"], [/win|deal|fund|award|yes|victory/i, "wins"], [/lead|career|promot|work|boss|office|paid|ambiti/i, "boss"], [/family|child|mother|mum|baby|legacy/i, "family"], [/elegan|style|dress|grace|radiant|magnetic|becoming/i, "style"]];
+  function homeOf(t) { if (!t) return null; const W = window.WORD_HOME || {}; if (W[t]) return W[t]; const k = KEYWORDS.find(([r]) => r.test(t)); return k ? k[1] : null; }
+  function affinity(home, area) {
+    if (!home || !area) return 0; if (home === area) return 1;
+    const A = window.AREAS || {}; return A[home] && A[area] && A[home].parent === A[area].parent ? 0.5 : 0;
+  }
+  const touching = (a, b, e) => ((Math.abs(a.x + a.w - b.x) < e || Math.abs(b.x + b.w - a.x) < e) && Math.min(a.y + a.h, b.y + b.h) - Math.max(a.y, b.y) > e) || ((Math.abs(a.y + a.h - b.y) < e || Math.abs(b.y + b.h - a.y) < e) && Math.min(a.x + a.w, b.x + b.w) - Math.max(a.x, b.x) > e);
+
+  // choose photos for slots: slots beside a word get photos that match it first, then her uploads and picks go to the biggest slots
   function assign(slots, photos) {
     const left = photos.slice(); const out = new Map();
-    slots.slice().sort((a, b) => b.w * b.h - a.w * a.h).forEach(s => {
+    slots.filter(s => s.want).forEach(s => {
+      let best = -1, bs = 0.4;
+      left.forEach((p, i) => { const a = affinity(s.want, p.area); if (!a) return; const pa = (p.img.naturalWidth || p.img.width) / (p.img.naturalHeight || p.img.height); const sc = a * 2 - Math.abs(Math.log((s.w / s.h) / pa)) * 0.5 - (p.small ? 1 : 0) - i * 0.01; if (sc > bs) { bs = sc; best = i; } });
+      if (best >= 0) out.set(s, left.splice(best, 1)[0]);
+    });
+    slots.filter(s => !out.has(s)).sort((a, b) => b.w * b.h - a.w * a.h).forEach(s => {
       if (!left.length) return; const sa = s.w / s.h; let best = 0, bs = -1e9;
       for (let i = 0; i < Math.min(5, left.length); i++) {
         const p = left[i]; const pa = (p.img.naturalWidth || p.img.width) / (p.img.naturalHeight || p.img.height);
@@ -435,7 +451,7 @@
   // Each returns nothing; it draws, and records photo hit boxes in st.slots.
   function textPlan(spec, rng, look) {
     const feelings = (spec.feelings || []).filter(Boolean).slice(0, 6);
-    const affs = (spec.affirmations || []).filter(Boolean).slice(0, 4);
+    const affs = (spec.affirmations || []).filter(Boolean).slice(0, 6);
     // condensed capitals are for single words; sentences get the paper styles
     const cs = rng.shuffle(look.cards.filter(k => k !== "whiteCond" && k !== "greyCond"));
     return { feelings, affs, cardStyles: cs.length ? cs : ["greyType"], stripStyles: rng.shuffle(look.strips), title: spec.titleStyle || rng.pick(look.titles) };
@@ -459,7 +475,7 @@
     // choose text cells: affirmations and one feeling word as cards, spread out
     const textCells = []; const safe = (c) => land ? (c.x > W * 0.12 && c.y + c.h < H * 0.92) : (c.y > H * 0.29 && c.y + c.h < H * 0.92 && c.x > -1 && c.x + c.w < W + 1);
     const cand = rng.shuffle(cells.filter(c => safe(c) && c.w > W * (land ? 0.1 : 0.22) && c.h > (land ? H * 0.15 : W * 0.18) && c.w / c.h < 2.4 && c.w / c.h > 0.5));
-    const nCards = Math.min(T.affs.length, land ? 3 : 3) + (T.feelings.length > 3 ? 1 : 0);
+    const nCards = Math.min(T.affs.length, 4) + (T.feelings.length > 3 ? 1 : 0);
     [land ? 0.18 : 0.36, land ? 0.12 : 0.24].forEach(gap => {
       for (const c of cand) {
         if (textCells.length >= nCards || textCells.includes(c)) continue;
@@ -468,8 +484,11 @@
       }
     });
     const photoCells = cells.filter(c => !textCells.includes(c));
-    photoCells.forEach(c => { c.big = c.w * c.h > W * W * 0.12; });
+    const nAff = Math.min(T.affs.length, 4);
+    textCells.forEach((c, i) => { c.text = i < nAff ? T.affs[i] : T.feelings.pop(); c.kind = i < nAff ? "aff" : "word"; c.home = homeOf(c.text); });
+    photoCells.forEach(c => { c.big = c.w * c.h > W * W * 0.12; const nb = textCells.find(t => t.home && touching(t, c, W * 0.006)); if (nb) c.want = nb.home; });
     const map = assign(photoCells, st.photos);
+    photoCells.forEach(c => { c.ph = map.get(c); });
     // decide frames: most photos sit flush, some are white-bordered prints lifted above, a few with pins
     const lifted = []; const flat = [];
     photoCells.forEach(c => { if (!map.get(c)) return; (rng.chance(look.frames.white + look.frames.polaroid) ? lifted : flat).push(c); });
@@ -481,8 +500,9 @@
     // text cards (drawn before lifted prints so a print can overlap a card edge, never a face)
     textCells.forEach((c, i) => {
       const b = { x: c.x + u * 0.3, y: c.y + u * 0.3, w: c.w - u * 0.6, h: c.h - u * 0.6, rot: rng.range(-0.015, 0.015) };
-      if (i < Math.min(T.affs.length, 3)) card(ctx, Object.assign(b, { doodle: rng.chance(0.3) ? rng.pick(st.motifs) : null }), T.affs[i], T.cardStyles[i % T.cardStyles.length], pal, u, rng);
-      else { const word = T.feelings.pop(); if (word) card(ctx, b, word, rng.pick(["whiteCond", "greyCond"].filter(k => look.cards.includes(k)).concat(["whiteCond"])), pal, u, rng); }
+      if (!c.text) return;
+      if (c.kind === "aff") card(ctx, Object.assign(b, { doodle: rng.chance(0.3) ? rng.pick(st.motifs) : null }), c.text, T.cardStyles[i % T.cardStyles.length], pal, u, rng);
+      else card(ctx, b, c.text, rng.pick(["whiteCond", "greyCond"].filter(k => look.cards.includes(k)).concat(["whiteCond"])), pal, u, rng);
       texts.push(c);
     });
     // lifted prints: grow a little past their cell on sides where no face would be covered
@@ -515,9 +535,11 @@
       function placeOne(sk) {
         const size = u * rng.range(3.1, 4.3);
         const m = stripSize(ctx, word, sk, size);
-        for (let k = 0; k < 60; k++) {
+        const home = homeOf(word); const near = (cells || []).filter(c => c.ph && affinity(home, c.ph.area) > 0);
+        for (let k = 0; k < 80; k++) {
           let x, y;
-          if (cells && cells.length && k < 45) { const c = rng.pick(cells); x = c.x + c.w * rng.range(0.2, 0.8); y = rng.chance(0.5) ? c.y : c.y + c.h; }
+          if (near.length && k < 35) { const c = rng.pick(near); x = c.x + c.w * rng.range(0.25, 0.75); y = c.y + c.h * rng.pick([0, 0.62, 0.8, 1]); }
+          else if (cells && cells.length && k < 65) { const c = rng.pick(cells); x = c.x + c.w * rng.range(0.2, 0.8); y = rng.chance(0.5) ? c.y : c.y + c.h; }
           else { x = rng.range(area.x + m.w / 2, area.x + area.w - m.w / 2); y = rng.range(area.y + m.h / 2, area.y + area.h - m.h / 2); }
           const r = { x: x - m.w / 2, y: y - m.h / 2, w: m.w, h: m.h };
           if (r.x < area.x || r.x + r.w > area.x + area.w || r.y < area.y || r.y + r.h > area.y + area.h) continue;
@@ -538,8 +560,8 @@
     // a faded affirmation behind the widgets
     const quiet = (st.quiet || st.text.affs[st.text.affs.length - 1] || "").toLocaleUpperCase(); if (!quiet) return;
     const fam = famFor(quiet, "League Gothic");
-    const f = fit(ctx, quiet, W * 0.42, H * 0.09, { fam, wt: 400, lh: 1.0, max: H * 0.035, min: u * 2, track: 0.02 });
-    ctx.save(); ctx.globalAlpha = dark ? 0.16 : 0.2; drawFit(ctx, f, W * 0.05, H * 0.155, W * 0.42, H * 0.09, "left", dark ? pal.light : pal.ink); ctx.restore();
+    const f = fit(ctx, quiet, W * 0.55, H * 0.09, { fam, wt: 400, lh: 1.0, max: H * 0.035, min: u * 2, track: 0.02 });
+    ctx.save(); ctx.globalAlpha = dark ? 0.16 : 0.2; drawFit(ctx, f, W * 0.05, H * 0.155, W * 0.55, H * 0.09, "left", dark ? pal.light : pal.ink); ctx.restore();
     for (let i = 0; i < 4; i++) sparkle(ctx, W * rng.range(0.1, 0.9), H * rng.range(0.03, 0.1), u * rng.range(0.7, 1.3), dark ? hexA(pal.light, 0.5) : hexA(pal.line, 0.35));
   }
 
@@ -593,7 +615,7 @@
         ok = true;
       }
       if (!ok) continue;
-      const f = photoTile(ctx, t, ph, look, pal, u, rng); faces.push(...f); const bb = rotAABB(t, t.x + w / 2, t.y + h / 2, t.rot); placed.push(bb); avoid.push(bb);
+      const f = photoTile(ctx, t, ph, look, pal, u, rng); faces.push(...f); const bb = rotAABB(t, t.x + w / 2, t.y + h / 2, t.rot); bb.ph = ph; placed.push(bb); avoid.push(bb);
       st.slots.push({ hit: bb, photo: ph }); pi++;
       const tp = { x: t.x + t.w * 0.3, y: t.y - u * 1.6, w: t.w * 0.4, h: u * 3.2 };
       if (rng.chance(look.tape + 0.2) && !faces.some(fr => inter(fr, tp) > 0)) tapePiece(ctx, t.x + t.w / 2 + rng.range(-1, 1) * u * 3, t.y + u * 0.4, Math.min(t.w * 0.4, u * 14), u * 3, t.rot + rng.range(-0.15, 0.15), pal.tape, rng);
@@ -607,25 +629,28 @@
       const cx = rng.range(w * 0.35, W - w * 0.35), cy = rng.range(land ? h * 0.4 : H * 0.27 + h / 2, H - h * 0.3);
       const t = { x: cx - w / 2, y: cy - h / 2, w, h, rot: rng.range(-0.12, 0.12), frame }; const bb = rotAABB(t, cx, cy, t.rot);
       if (inter(bb, titleR) > 0 || (!land && bb.y < H * 0.255) || faces.some(f => inter(f, bb) > 0) || placed.some(p => inter(p, bb) > Math.min(p.w * p.h, bb.w * bb.h) * 0.4)) continue;
-      const f = photoTile(ctx, t, ph, look, pal, u, rng); faces.push(...f); placed.push(bb); avoid.push(bb); st.slots.push({ hit: bb, photo: ph }); pi++;
+      const f = photoTile(ctx, t, ph, look, pal, u, rng); faces.push(...f); bb.ph = ph; placed.push(bb); avoid.push(bb); st.slots.push({ hit: bb, photo: ph }); pi++;
     }
     title(ctx, titleR, st.word, "script", Object.assign({}, pal, { bgPaper: bg }), u, rng, true);
     // area names in typewriter capitals, like "Home", "Rest", "Travel"
-    const areaWords = (st.areas || []).map(a => (window.AREAS[a] || {}).short).filter(Boolean).slice(0, 3);
+    const areaKeys = (st.areas || []).filter(a => (window.AREAS || {})[a] && a !== "mine").slice(0, 3);
     const region = land ? { x: W * 0.13, y: H * 0.04, w: W * 0.84, h: H * 0.84 } : { x: W * 0.03, y: H * 0.29, w: W * 0.94, h: H * 0.62 };
-    areaWords.forEach(word => {
+    areaKeys.forEach(key => {
+      const word = window.AREAS[key].short;
       ctx.font = font("normal", 700, u * 3.6, "Courier Prime"); const tw = measure(ctx, word, u * 0.3), th = u * 4;
       const vertical = !land && rng.chance(0.25);
-      const s = freeSpot(rng, vertical ? th : tw, vertical ? tw : th, region, avoid.concat(texts), 60); if (!s) return;
+      // the label sits beside one of its own photos
+      const s = spotNear(rng, vertical ? th : tw, vertical ? tw : th, placed.filter(p => p.ph && p.ph.area === key), region, faces, texts.concat([titleR]), u) || freeSpot(rng, vertical ? th : tw, vertical ? tw : th, region, avoid.concat(texts), 60); if (!s) return;
       ctx.save(); ctx.fillStyle = darkBg ? pal.light : pal.ink; ctx.textBaseline = "middle";
       if (vertical) { ctx.translate(s.x + s.w / 2, s.y + s.h / 2); ctx.rotate(Math.PI / 2); fillT(ctx, word, 0, 0, u * 0.3, "center"); }
       else { ctx.translate(s.x + s.w / 2, s.y + s.h / 2); ctx.rotate(rng.range(-0.06, 0.06)); fillT(ctx, word, 0, 0, u * 0.3, "center"); }
       ctx.restore(); texts.push(s);
     });
     // affirmations on small cards in the open spaces
-    T.affs.slice(0, 2).forEach((a, i) => {
+    T.affs.slice(0, 3).forEach((a, i) => {
       const w = land ? W * 0.15 : W * 0.4, h = land ? H * 0.17 : W * 0.26;
-      let s = freeSpot(rng, w, h, region, avoid.concat(texts), 80);
+      // first beside a print that means the same thing, then any open space
+      let s = spotNear(rng, w, h, placed.filter(p => p.ph && affinity(homeOf(a), p.ph.area) > 0), region, faces, texts.concat([titleR]), u) || freeSpot(rng, w, h, region, avoid.concat(texts), 80);
       // no open space left: let the card overlap the edge of a print, never a face or the title
       for (let k = 0; !s && k < 80; k++) { const r = { x: rng.range(region.x, region.x + region.w - w), y: rng.range(region.y, region.y + region.h - h), w, h }; if (!faces.some(f => inter(f, grow(r, u)) > 0) && !texts.some(t => inter(t, grow(r, u)) > 0)) s = r; }
       if (!s) return;
@@ -633,8 +658,21 @@
     });
     // feeling words as strips and pieces of tape
     st.allowScript = true;
-    st.faces = faces; placeStrips(ctx, st, T.feelings.slice(0, 4), faces, texts.concat(placed.map(p => grow(p, -Math.min(p.w, p.h) * 0.3))), region, null);
+    st.faces = faces; placeStrips(ctx, st, T.feelings.slice(0, 5), faces, texts.concat(placed.map(p => grow(p, -Math.min(p.w, p.h) * 0.3))), region, placed);
     doodles(ctx, st, avoid.concat(texts), region, lineCol);
+  }
+
+  function spotNear(rng, w, h, anchors, region, faces, texts, u) {
+    for (let k = 0; k < 50 && anchors.length; k++) {
+      const a = rng.pick(anchors); const side = rng();
+      const x = side < 0.5 ? a.x + a.w * rng.range(0.1, 0.9) - w / 2 : (side < 0.75 ? a.x - w * 0.6 : a.x + a.w - w * 0.4);
+      const y = side < 0.5 ? a.y + a.h - h * rng.range(0.35, 0.65) : a.y + a.h * rng.range(0.3, 0.7) - h / 2;
+      const r = { x, y, w, h };
+      if (r.x < region.x || r.x + r.w > region.x + region.w || r.y < region.y || r.y + r.h > region.y + region.h) continue;
+      if (faces.some(f => inter(f, grow(r, u)) > 0) || texts.some(t => inter(t, grow(r, u)) > 0)) continue;
+      return r;
+    }
+    return null;
   }
 
   // line drawings, smileys and sparkles in whatever space is left, so nothing is plain
@@ -660,7 +698,7 @@
     const y0 = land ? H * 0.03 : H * 0.265; const heights = Array(cols).fill(y0);
     const titleH = land ? H * 0.24 : H * 0.12; const titleAt = land ? null : H * rng.range(0.47, 0.53);
     const items = []; let titleR = null;
-    const affs = T.affs.slice(0, 3); const feelCard = T.feelings.length > 3 ? T.feelings.pop() : null;
+    const affs = T.affs.slice(0, 4); const feelCard = T.feelings.length > 3 ? T.feelings.pop() : null;
     const textQueue = affs.map(a => ({ type: "aff", text: a })); if (feelCard) textQueue.splice(1, 0, { type: "word", text: feelCard });
     let pi = 0, guard = 0, sinceText = 0;
     if (land) { const tw = colW * 2 + g; const tc = 2; titleR = { x: x0 + tc * (colW + g), y: H * 0.36, w: tw, h: titleH }; }
@@ -674,7 +712,11 @@
       }
       const x = x0 + c * (colW + g); const y = heights[c];
       const wantText = textQueue.length && sinceText >= 3 && y > (land ? 0 : H * 0.3) && y < H * 0.8 && (!land || x > W * 0.12);
-      if (wantText) { const tq = textQueue.shift(); const h = colW * (tq.type === "word" ? 0.6 : rng.range(0.8, 1.05)); items.push({ type: tq.type, text: tq.text, x, y, w: colW, h }); heights[c] += h + g; sinceText = 0; continue; }
+      if (wantText) {
+        // the card goes under a photo that matches it, when there is one
+        const above = items.filter(i => i.type === "photo" && Math.abs(i.x - x) < 1).pop();
+        let qi = above && above.ph ? textQueue.findIndex(q => affinity(homeOf(q.text), above.ph.area) > 0) : -1; if (qi < 0) qi = 0;
+        const tq = textQueue.splice(qi, 1)[0]; const h = colW * (tq.type === "word" ? 0.6 : rng.range(0.8, 1.05)); items.push({ type: tq.type, text: tq.text, x, y, w: colW, h }); heights[c] += h + g; sinceText = 0; continue; }
       const ph = st.photos[pi % Math.max(1, st.photos.length)]; pi++;
       const asp = ph ? (ph.img.naturalWidth || ph.img.width) / (ph.img.naturalHeight || ph.img.height) : 0.8;
       const h = colW / Math.max(0.68, Math.min(1.3, asp)) * rng.range(0.92, 1.08);
@@ -691,11 +733,176 @@
       texts.push(it);
     });
     if (titleR) { title(ctx, titleR, st.word, T.title === "script" ? "script" : T.title, pal, u, rng, false); texts.push(titleR); if (!land) { icon(ctx, st.motif, titleR.x + titleR.w * 0.9, titleR.y + titleR.h * 0.2, titleR.h * 0.35, 0.2, pal.ink, 0); } }
-    st.faces = faces; placeStrips(ctx, st, T.feelings.slice(), faces, texts, land ? { x: W * 0.13, y: H * 0.05, w: W * 0.85, h: H * 0.83 } : { x: W * 0.04, y: H * 0.3, w: W * 0.92, h: H * 0.6 }, items.filter(i => i.type === "photo").map(i => ({ x: i.x, y: i.y, w: i.w, h: i.h + g / 2 })));
+    st.faces = faces; placeStrips(ctx, st, T.feelings.slice(), faces, texts, land ? { x: W * 0.13, y: H * 0.05, w: W * 0.85, h: H * 0.83 } : { x: W * 0.04, y: H * 0.3, w: W * 0.92, h: H * 0.6 }, items.filter(i => i.type === "photo").map(i => ({ x: i.x, y: i.y, w: i.w, h: i.h + g / 2, ph: i.ph })));
   }
 
-  const COMPS = { collage, scrapbook, masonry };
-  const COMP_NAMES = { collage: "Collage", scrapbook: "Scrapbook", masonry: "Gallery wall" };
+
+  // ---------- Cover Story: her own magazine cover ----------
+  function cover(ctx, st) {
+    const { W, H, rng, pal, look, u, land } = st; const T = st.text;
+    paintBg(ctx, st, pal.bgPaper);
+    const big = st.photos.filter(p => !p.small);
+    const score = p => (p.faces && p.faces.length ? Math.max(...p.faces.map(f => f[2] * f[3])) * 12 : 0) + (p.area === "style" || p.area === "mine" ? 0.8 : 0) + ((p.img.naturalHeight || p.img.height) > (p.img.naturalWidth || p.img.width) ? 0.5 : 0);
+    const hero = big.slice(0, 14).sort((a, b) => score(b) - score(a))[0] || st.photos[0];
+    const heroR = land ? { x: W * 0.44, y: 0, w: W * 0.56, h: H } : { x: 0, y: 0, w: W, h: H };
+    const faces = hero ? photoTile(ctx, heroR, hero, look, pal, u, rng) : [];
+    if (hero) st.slots.push({ hit: heroR, photo: hero });
+    const light = "#ffffff";
+    if (!land) {
+      // soft shade top and bottom so the cover words read on any photo
+      let g = ctx.createLinearGradient(0, 0, 0, H * 0.32); g.addColorStop(0, "rgba(0,0,0,0.5)"); g.addColorStop(1, "rgba(0,0,0,0)"); ctx.fillStyle = g; ctx.fillRect(0, 0, W, H * 0.32);
+      g = ctx.createLinearGradient(0, H * 0.5, 0, H); g.addColorStop(0, "rgba(0,0,0,0)"); g.addColorStop(1, "rgba(0,0,0,0.62)"); ctx.fillStyle = g; ctx.fillRect(0, H * 0.5, W, H * 0.5);
+    }
+    const tx0 = land ? W * 0.14 : W * 0.05, tw = land ? W * 0.28 : W * 0.9; const ink = land ? textOn(pal.bgPaper, pal) : light;
+    // masthead: her word, huge, the way a magazine name sits at the top
+    const mast = (st.word || "2027").toLocaleUpperCase(); const mf = famFor(mast, "Playfair Display");
+    const f = fit(ctx, mast, tw, land ? H * 0.2 : H * 0.085, { fam: mf, wt: 800, max: land ? H * 0.2 : H * 0.085, min: u * 4, single: true, lh: 1, track: -0.01 });
+    const my = land ? H * 0.08 : H * 0.028; drawFit(ctx, f, tx0, my, tw, land ? H * 0.2 : H * 0.085, "left", land ? pal.accent : light, { base: 0.82 });
+    ctx.save(); ctx.font = font("normal", 600, u * 1.9, "Montserrat"); ctx.fillStyle = ink; ctx.textBaseline = "alphabetic";
+    fillT(ctx, "THE 2027 ISSUE", tx0, my + (land ? H * 0.2 : H * 0.085) + u * 2.6, u * 0.45, "left"); ctx.restore();
+    // cover lines on the side away from her face
+    const fc = faces.length ? faces.reduce((a, r) => a + r.x + r.w / 2, 0) / faces.length : W * 0.6;
+    const leftSide = land ? true : fc > W * 0.5;
+    const colX = land ? tx0 : (leftSide ? W * 0.05 : W * 0.5), colW = land ? tw : W * 0.45;
+    const blocks = [];
+    const n = Math.max(T.feelings.length, T.affs.length);
+    for (let i = 0; i < Math.min(n, 3); i++) blocks.push({ word: T.feelings[i], line: T.affs[i] });
+    let y = land ? H * 0.42 : H * 0.56; const texts = [];
+    blocks.forEach((bk, i) => {
+      if (y > (land ? H * 0.86 : H * 0.88)) return;
+      if (bk.word) {
+        const t = bk.word.toLocaleUpperCase(); const fam = famFor(t, "League Gothic");
+        const ff = fit(ctx, t, colW, u * 10, { fam, wt: 400, max: u * (i === 0 ? 10 : 7.5), min: u * 3, single: true, lh: 1 });
+        const r = { x: colX, y, w: colW, h: ff.size * 1.02 };
+        if (!faces.some(fr => inter(fr, r) > 0)) { drawFit(ctx, ff, colX, y, colW, ff.size * 1.02, "left", i === 0 ? (land ? pal.accent : pal.sticky) : ink, { base: 0.84 }); texts.push(r); }
+        y += ff.size * 1.05;
+      }
+      if (bk.line) {
+        const fam = famFor(bk.line, "Playfair Display");
+        const ff = fit(ctx, bk.line, colW, u * 11, { fam, st: "italic", wt: 400, max: u * 3.8, min: u * 2, lh: 1.18 });
+        const hh = ff.lines.length * ff.lh; const r = { x: colX, y, w: colW, h: hh };
+        if (!faces.some(fr => inter(fr, r) > 0)) { drawFit(ctx, ff, colX, y, colW, hh, "left", ink); texts.push(r); }
+        y += hh + u * 2.4;
+      }
+    });
+    // a round sticker with one more word
+    const extra = T.feelings[3] || T.feelings[0];
+    if (extra) {
+      const rr = u * 9; const cx = land ? W * 0.36 : (leftSide ? W * 0.8 : W * 0.2), cy = land ? H * 0.3 : H * 0.36;
+      const r = { x: cx - rr, y: cy - rr, w: rr * 2, h: rr * 2 };
+      if (!faces.some(fr => inter(fr, r) > 0)) {
+        ctx.save(); ctx.translate(cx, cy); ctx.rotate(-0.2); shadow(ctx, u, 0.8); ctx.fillStyle = pal.accent; ctx.beginPath(); ctx.arc(0, 0, rr, 0, 6.3); ctx.fill(); noShadow(ctx);
+        const t = extra.toLocaleUpperCase(); const fam = famFor(t, "Oswald"); const ff = fit(ctx, t, rr * 1.5, rr * 0.9, { fam, wt: 500, max: rr * 0.5, min: u, single: true });
+        ctx.font = font("normal", 600, rr * 0.22, "Montserrat"); ctx.fillStyle = "#fff"; ctx.textAlign = "center"; ctx.fillText("NEW", 0, -rr * 0.35);
+        drawFit(ctx, ff, -rr * 0.75, -rr * 0.25, rr * 1.5, rr * 0.7, "center", "#fff"); ctx.restore();
+      }
+    }
+    // two small prints from her other photos, kept off her face
+    const thumbs = st.photos.filter(p => p !== hero).slice(0, land ? 3 : 2);
+    thumbs.forEach((ph, i) => {
+      const w = land ? H * 0.22 : W * 0.26, h = w * 1.18;
+      const x = land ? W * 0.14 + i * (w * 0.92) : (leftSide ? W * 0.68 : W * 0.06) + (i ? (leftSide ? -w * 0.35 : w * 0.35) : 0);
+      const yy = land ? H * 0.68 : H * 0.69 + i * h * 0.38;
+      const t = { x, y: yy, w, h, rot: rng.range(-0.1, 0.1), frame: "polaroid" }; const bb = rotAABB(t, x + w / 2, yy + h / 2, t.rot);
+      if (faces.some(fr => inter(fr, bb) > 0) || texts.some(tr => inter(tr, bb) > 0) || bb.y + bb.h > H * 1.02) return;
+      const f2 = photoTile(ctx, t, ph, look, pal, u, rng); faces.push(...f2); st.slots.push({ hit: bb, photo: ph });
+    });
+    st.faces = faces;
+  }
+
+  // ---------- Arches: photos in arched frames on calm paper ----------
+  function archPath(ctx, x, y, w, h) { const r = w / 2; ctx.beginPath(); ctx.moveTo(x, y + h); ctx.lineTo(x, y + r); ctx.arc(x + r, y + r, r, Math.PI, 0); ctx.lineTo(x + w, y + h); ctx.closePath(); }
+  function arches(ctx, st) {
+    const { W, H, rng, pal, look, u, land } = st; const T = st.text;
+    const bg = pal.bgPaper; paintBg(ctx, st, bg); const dark = isDark(bg); const ink = dark ? pal.light : pal.ink; const line = dark ? hexA(pal.light, 0.5) : hexA(pal.line, 0.5);
+    if (!land) topArt(ctx, st, bg);
+    // title: the year in spaced capitals, her word in a big serif italic
+    const tb = land ? { x: W * 0.13, y: H * 0.3, w: W * 0.22, h: H * 0.34 } : { x: W * 0.08, y: H * 0.262, w: W * 0.84, h: H * 0.1 };
+    ctx.save(); ctx.fillStyle = ink; ctx.font = font("normal", 600, u * 2, "Montserrat"); fillT(ctx, "2 0 2 7", tb.x + tb.w / 2, tb.y + u * 2.2, u * 0.5, "center"); ctx.restore();
+    const fam = famFor(st.word || "", "Cormorant Garamond");
+    const ff = fit(ctx, st.word || "2027", tb.w, tb.h * 0.7, { fam, st: "italic", wt: 600, max: tb.h * 0.62, min: u * 3, single: true, lh: 1 });
+    drawFit(ctx, ff, tb.x, tb.y + u * 3, tb.w, tb.h * 0.7, "center", ink);
+    ctx.save(); ctx.strokeStyle = line; ctx.lineWidth = u * 0.15; ctx.beginPath(); ctx.moveTo(tb.x + tb.w * 0.3, tb.y + tb.h * 0.95); ctx.lineTo(tb.x + tb.w * 0.7, tb.y + tb.h * 0.95); ctx.stroke(); ctx.restore();
+    sparkle(ctx, tb.x + tb.w * 0.5, tb.y + tb.h * 0.95, u * 0.9, ink);
+    const cols = land ? 5 : 3; const m = land ? W * 0.37 : W * 0.06, g = W * (land ? 0.016 : 0.04);
+    const colW = ((land ? W * 0.98 : W - m) - m - g * (cols - 1)) / cols * (land ? 1 : 1);
+    const x0 = m; const aH = colW * 1.42, lab = u * 4.2;
+    const y0 = land ? H * 0.05 : H * 0.39;
+    const affs = T.affs.slice(0, 3); const cardAt = land ? [[1, 1], [3, 0], [4, 1]] : [[1, 1], [0, 2], [2, 3]];
+    const feel = T.feelings.slice(); const faces = []; let pi = 0;
+    for (let c = 0; c < cols; c++) {
+      let y = y0 + (c % 2 ? aH * 0.42 : 0) - (c % 2 && !land ? 0 : 0);
+      for (let r = 0; y < H * 1.02; r++) {
+        const x = x0 + c * (colW + g);
+        const ci = cardAt.findIndex(([cc, rr]) => cc === c && rr === r);
+        if (ci >= 0 && affs[ci]) {
+          ctx.save(); shadow(ctx, u, 0.5); archPath(ctx, x, y, colW, aH); ctx.fillStyle = pal.cream; ctx.fill(); noShadow(ctx); ctx.clip(); grain(ctx, x, y, colW, aH, 0.06); ctx.restore();
+          const t = affs[ci]; const fa = famFor(t, "Cormorant Garamond"); const f2 = fit(ctx, t, colW * 0.78, aH * 0.55, { fam: fa, st: "italic", wt: 600, max: colW * 0.2, min: u * 1.6, lh: 1.2 });
+          drawFit(ctx, f2, x + colW * 0.11, y + aH * 0.3, colW * 0.78, aH * 0.55, "center", textOn(pal.cream, pal));
+          icon(ctx, rng.pick(st.motifs), x + colW / 2, y + aH * 0.2, colW * 0.2, 0, textOn(pal.cream, pal), 0.45);
+        } else {
+          const ph = st.photos[pi++]; if (!ph) break;
+          ctx.save(); archPath(ctx, x, y, colW, aH); ctx.clip(); const f = photoTile(ctx, { x, y, w: colW, h: aH }, ph, look, pal, u, rng); ctx.restore(); faces.push(...f);
+          ctx.save(); ctx.strokeStyle = line; ctx.lineWidth = u * 0.15; archPath(ctx, x - u * 0.9, y - u * 0.9, colW + u * 1.8, aH + u * 0.9); ctx.stroke(); ctx.restore();
+          st.slots.push({ hit: { x, y, w: colW, h: aH }, photo: ph });
+          // a word that means the same thing sits under its arch
+          let wi = feel.findIndex(w => affinity(homeOf(w), ph.area) > 0);
+          if (wi < 0 && feel.length > 0 && rng.chance(0.35)) wi = 0;
+          if (wi >= 0 && y + aH + lab < H * 0.985) { const w = feel.splice(wi, 1)[0].toLocaleUpperCase(); const fw = famFor(w, "Montserrat"); ctx.save(); ctx.font = font("normal", 600, u * 1.75, fw); ctx.fillStyle = ink; ctx.textBaseline = "middle"; fillT(ctx, w, x + colW / 2, y + aH + lab * 0.5, u * 0.42, "center"); ctx.restore(); }
+        }
+        y += aH + lab + g * 0.4;
+      }
+    }
+    st.faces = faces;
+  }
+
+  // ---------- Photo Booth: strips of four, one strip per part of her life ----------
+  function booth(ctx, st) {
+    const { W, H, rng, pal, look, u, land } = st; const T = st.text;
+    paintBg(ctx, st, pal.bg); if (!land) topArt(ctx, st);
+    const titleR = land ? { x: W * 0.13, y: H * 0.36, w: W * 0.24, h: H * 0.26 } : { x: W * 0.06, y: H * 0.262, w: W * 0.88, h: H * 0.105 };
+    // group her photos so each strip is one part of her life
+    const groups = {}; st.photos.forEach(p => { (groups[p.area] = groups[p.area] || []).push(p); });
+    const order = Object.keys(groups).sort((a, b) => groups[b].length - groups[a].length);
+    const n = land ? 5 : 3; const sw = land ? W * 0.11 : W * 0.28; const pad = sw * 0.07, pw = sw - pad * 2, phh = pw * 0.8;
+    const per = land ? 4 : 4; const sh = pad + per * (phh + pad) + sw * 0.28;
+    const used = new Set(); const faces = []; const texts = [titleR]; const strips = [];
+    const feel = T.feelings.slice();
+    for (let i = 0; i < n; i++) {
+      const cx = land ? W * (0.42 + i * 0.12) : W * (0.19 + i * 0.31); const cy = land ? H * 0.5 : H * 0.385 + sh / 2 + (i % 2 ? H * 0.02 : 0);
+      const rot = rng.range(-0.05, 0.05); const area = order[i % Math.max(1, order.length)];
+      let pool = (groups[area] || []).filter(p => !used.has(p)); if (pool.length < per) pool = pool.concat(st.photos.filter(p => !used.has(p) && !pool.includes(p)));
+      const pics = pool.slice(0, per); pics.forEach(p => used.add(p));
+      ctx.save(); ctx.translate(cx, cy); ctx.rotate(rot); shadow(ctx, u, 0.9); ctx.fillStyle = "#fbf9f5"; ctx.fillRect(-sw / 2, -sh / 2, sw, sh); noShadow(ctx); grain(ctx, -sw / 2, -sh / 2, sw, sh, 0.05); ctx.restore();
+      pics.forEach((ph, k) => {
+        const lx = -sw / 2 + pad, ly = -sh / 2 + pad + k * (phh + pad);
+        const c = Math.cos(rot), s2 = Math.sin(rot); const gx = cx + (lx + pw / 2) * c - (ly + phh / 2) * s2, gy = cy + (lx + pw / 2) * s2 + (ly + phh / 2) * c;
+        const t = { x: gx - pw / 2, y: gy - phh / 2, w: pw, h: phh, rot }; const f = photoTile(ctx, t, ph, look, pal, u, rng); faces.push(...f);
+        st.slots.push({ hit: rotAABB(t, gx, gy, rot), photo: ph });
+      });
+      // caption at the foot of the strip, a word that matches its photos
+      let wi = feel.findIndex(w => affinity(homeOf(w), area) > 0); if (wi < 0) wi = 0;
+      const cap = feel.length ? feel.splice(wi, 1)[0] : (window.AREAS[area] || {}).short;
+      if (cap) { ctx.save(); ctx.translate(cx, cy); ctx.rotate(rot); const fam = famFor(cap, "Caveat"); ctx.font = font("normal", 600, sw * 0.15, fam); ctx.fillStyle = "#2a2522"; ctx.textAlign = "center"; ctx.textBaseline = "middle"; let fs = sw * 0.15; while (ctx.measureText(cap).width > sw * 0.86 && fs > u) { fs *= 0.92; ctx.font = font("normal", 600, fs, fam); } ctx.fillText(cap, 0, sh / 2 - sw * 0.14); ctx.restore(); }
+      texts.push({ x: cx - sw / 2, y: cy + sh / 2 - sw * 0.3, w: sw, h: sw * 0.3 });
+      tapePiece(ctx, cx, cy - sh / 2 + u * 0.5, sw * 0.55, u * 3, rot + rng.range(-0.12, 0.12), pal.tape, rng);
+      strips.push(Object.assign(rotAABB({ x: cx - sw / 2, y: cy - sh / 2, w: sw, h: sh }, cx, cy, rot), { ph: pics[0] }));
+    }
+    title(ctx, titleR, st.word, "script", Object.assign({}, pal, { bgPaper: pal.bg }), u, rng, true);
+    // affirmations on cards in a row under the strips (phone), or tucked beside them (laptop)
+    const affs = T.affs.slice(0, land ? 3 : 2);
+    const bottom = Math.max(...strips.map(r => r.y + r.h));
+    affs.forEach((a, i) => {
+      let s;
+      if (!land) { const w = W * 0.43, h = Math.min(H * 0.985 - bottom - u * 2, W * 0.26); if (h > W * 0.12) s = { x: W * (0.05 + i * 0.475), y: bottom + u * 1.5 + (i % 2 ? u * 1.2 : 0), w, h: h - u * 1.2 }; }
+      else { const w = W * 0.13, h = H * 0.15; s = spotNear(rng, w, h, strips, { x: W * 0.13, y: H * 0.04, w: W * 0.85, h: H * 0.88 }, faces, texts, u); }
+      if (s) { card(ctx, Object.assign(s, { rot: rng.range(-0.04, 0.04) }), a, T.cardStyles[i % T.cardStyles.length], pal, u, rng); texts.push(s); }
+    });
+    st.faces = faces;
+  }
+
+  const COMPS = { collage, scrapbook, masonry, cover, arches, booth };
+  const COMP_NAMES = { collage: "The Moodboard", scrapbook: "Dear Diary", masonry: "The Exhibit", cover: "Cover Story", arches: "Arches", booth: "Photo Booth" };
 
   function avgColour(img) {
     const c = document.createElement("canvas"); c.width = c.height = 8; const g = c.getContext("2d"); g.drawImage(img, 0, 0, 8, 8);
@@ -720,7 +927,7 @@
     const rng = R(spec.seed >>> 0);
     const trng = R((spec.textSeed || spec.seed) >>> 0);
     const A = window.ART || { areas: {} };
-    const motifs = []; (spec.areas || []).forEach(a => (A.areas[a] || []).forEach(n => motifs.push(n))); (A.areas.any || ["sparkle"]).forEach(n => motifs.push(n));
+    const motifs = []; (spec.areas || []).forEach(a => (A.areas[((window.AREAS || {})[a] || {}).parent || a] || []).forEach(n => motifs.push(n))); (A.areas.any || ["sparkle"]).forEach(n => motifs.push(n));
     const st = {
       W, H, rng, pal, look, u, land, word: spec.word, areas: spec.areas, photos: (spec.photos || []).filter(p => p && p.img),
       text: textPlan(spec, trng, look), motifs, bgSpec, quiet: spec.quiet, motif: rng.pick(motifs.slice(0, Math.max(1, motifs.length - 10))) || "sparkle", slots: []
