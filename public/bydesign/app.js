@@ -6,7 +6,8 @@
   const E = window.BoardEngine, LOOKS = window.LOOKS, AREAS = window.AREAS;
   const $ = (s) => document.querySelector(s), $$ = (s) => Array.from(document.querySelectorAll(s));
   const KEY = "bydesign.v1", QKEY = "bydesign.optin.queue";
-  const N_PHOTOS = C.PHOTOS_PER_BOARD || 28, MAX_PICKS = C.MAX_PICKS || 8, MAX_UP = C.MAX_UPLOADS || 3;
+  const MAX_PICKS = 4, MAX_UP = C.MAX_UPLOADS || 3;
+  const nPhotos = () => Math.max(C.PHOTOS_PER_BOARD || 28, Math.min(48, 4 * (S.areas || []).length));
   const rand = () => (Math.random() * 2147483647) | 0;
 
   // ---------------- state ----------------
@@ -23,10 +24,11 @@
   if (!S.photoSeed) S.photoSeed = rand();
   if (!S.textSeed) S.textSeed = rand();
   // older saves used broader areas; map them onto the new categories
-  const OLD = { her: "style", career: "boss", money: "wealth", health: "fitness", peace: "rest" };
+  const OLD = { style: "her", boss: "career", stage: "career", wins: "career", wealth: "money", car: "money", wedding: "love", jetset: "travel", fitness: "health", eating: "health", rest: "peace", metime: "peace" };
   S.areas = (S.areas || []).map((a) => OLD[a] || a).filter((a, i, l) => window.AREAS[a] && l.indexOf(a) === i);
   Object.keys(S.picks || {}).forEach((k) => { if (OLD[k]) { S.picks[OLD[k]] = (S.picks[OLD[k]] || []).concat(S.picks[k]); delete S.picks[k]; } });
-  if (S.trad && S.trad.love && !S.trad.wedding) S.trad.wedding = S.trad.love;
+  if (S.trad && S.trad.wedding && !S.trad.love) S.trad.love = S.trad.wedding;
+  if (S.style && !(window.STYLES || []).some((x) => x.key === S.style)) S.style = null;
   if (!window.BoardEngine.comps.includes(S.comp)) S.comp = "collage";
 
   let BANK = [], BYID = {};
@@ -73,7 +75,7 @@
 
   // ---------------- photo choice ----------------
   function allowed(b) {
-    if (b.a !== "wedding" && b.a !== "faith") return true;
+    if (b.a !== "love" && b.a !== "faith") return true;
     const sel = (S.trad && S.trad[b.a]) || ["all"];
     if (sel.includes("all") || !b.t || b.t === "general") return true;
     return sel.includes(b.t);
@@ -96,7 +98,7 @@
     const qs = rng.shuffle(queues);
     for (let i = 0, more = true; more; i++) { more = false; qs.forEach((q) => { if (i < q.pri.length) { out.push(q.pri[i]); more = true; } }); }
     // with one or two themes, her themes fill most of the board and close themes add variety, so it is never thin
-    const mine = Math.round(N_PHOTOS * (areas.length === 1 ? 0.7 : areas.length === 2 ? 0.85 : 1));
+    const mine = Math.round(nPhotos() * (areas.length === 1 ? 0.7 : areas.length === 2 ? 0.85 : 1));
     for (let i = 0; out.length < mine; i++) {
       let any = false;
       qs.forEach((q) => { if (out.length < mine && i < q.fill.length) { out.push(q.fill[i]); any = true; } });
@@ -105,7 +107,7 @@
     const related = []; areas.forEach((a) => ((window.RELATED || {})[a] || []).forEach((r) => { if (!areas.includes(r) && !related.includes(r)) related.push(r); }));
     const used = new Set(out);
     const rq = related.map((a) => rng.shuffle(BANK.filter((b) => b.a === a && !b.sm && !used.has(b.id))).map((b) => b.id));
-    for (let i = 0; out.length < N_PHOTOS; i++) { let any = false; rq.forEach((q) => { if (out.length < N_PHOTOS && i < q.length) { out.push(q[i]); any = true; } }); if (!any) break; }
+    for (let i = 0; out.length < nPhotos(); i++) { let any = false; rq.forEach((q) => { if (out.length < nPhotos() && i < q.length) { out.push(q[i]); any = true; } }); if (!any) break; }
     return out;
   }
   function photoIds() { if (!S.photoIds || !S.photoIds.length) { S.photoIds = buildPhotoIds(); save(); } return S.photoIds; }
@@ -161,12 +163,12 @@
 
   async function renderTo(cv, o) {
     await ensureFonts();
-    const photos = await photosFor(photoIds(), o.q || "full", o.look);
-    return E.render(cv, { W: o.W, H: o.H, lookKey: o.look, pal: o.pal || 0, comp: o.comp, seed: o.seed, textSeed: o.textSeed || S.textSeed, word: S.word.trim(), feelings: feelings(), affirmations: affirmations(), quiet: themeList("a").concat(window.AFFIRMATIONS).find((x) => !affirmations().includes(x)), photos, areas: S.areas, background: await backgroundSpec(o.q) });
+    const photos = await photosFor(o.ids || photoIds(), o.q || "full", o.look);
+    return E.render(cv, { W: o.W, H: o.H, lookKey: o.look, pal: o.pal || 0, comp: o.comp, seed: o.seed, textSeed: o.textSeed || S.textSeed, word: S.word.trim(), feelings: feelings(), affirmations: affirmations(), quiet: themeList("a").concat(window.AFFIRMATIONS).find((x) => !affirmations().includes(x)), photos, areas: S.areas, background: await backgroundSpec(o.q, o.background) });
   }
 
-  async function backgroundSpec(q) {
-    const b = S.background || { key: "look" }; const def = (window.BACKGROUNDS || []).find((x) => x.key === b.key);
+  async function backgroundSpec(q, over) {
+    const b = over || S.background || { key: "look" }; const def = (window.BACKGROUNDS || []).find((x) => x.key === b.key);
     if (!def || def.key === "look") return null;
     if (def.key !== "photo") return def;
     const id = b.photoId && (BYID[b.photoId] || UP[b.photoId]) ? b.photoId : photoIds()[0];
@@ -187,10 +189,11 @@
     if (ENTER[id]) ENTER[id]();
   }
   $("#back").addEventListener("click", () => {
+    if (cur === "s-pick" && pickIdx > 0) { pickIdx--; renderPick(); window.scrollTo(0, 0); return; }
     const prev = hist.pop(); if (prev) go(prev, false);
   });
   $$(".screen").forEach((sc) => { if (sc.id === "s-welcome") return; const b = document.createElement("button"); b.className = "btn ghost backlink"; b.textContent = "← Back"; b.addEventListener("click", () => $("#back").click()); sc.appendChild(b); });
-  const needsTrad = () => S.areas.includes("wedding") || S.areas.includes("faith");
+  const needsTrad = () => S.areas.includes("love") || S.areas.includes("faith");
 
   const FIELDS = { name: "f-name", word: "f-word", wish: "f-wish", outcome: "f-outcome", obstacle: "f-obstacle", if: "f-if", then: "f-then" };
   const REQUIRED = { "s-welcome": ["name"], "s-word": ["word"], "s-wish": ["wish"], "s-outcome": ["outcome"], "s-obstacle": ["obstacle"], "s-plan": ["if", "then"] };
@@ -242,7 +245,7 @@
 
   // ---------------- areas ----------------
   function areaCover(a) {
-    const list = BANK.filter((b) => b.a === a && !b.sm && (a !== "wedding" || b.t === "general"));
+    const list = BANK.filter((b) => b.a === a && !b.sm && (a !== "love" || b.t === "general"));
     return list.length ? list[E.hash(a) % list.length].id : null;
   }
   function renderAreas() {
@@ -256,7 +259,7 @@
   $("#area-tiles").addEventListener("click", (e) => {
     const t = e.target.closest(".tile"); if (!t) return;
     const a = t.dataset.a, i = S.areas.indexOf(a);
-    if (i >= 0) S.areas.splice(i, 1); else { if (S.areas.length >= 8) return toast("Pick up to 8. Tap one to remove it first."); S.areas.push(a); }
+    if (i >= 0) S.areas.splice(i, 1); else {  S.areas.push(a); }
     S.photoIds = null; save(); renderAreas();
   });
 
@@ -267,14 +270,14 @@
   };
   function renderTrad() {
     ["love", "faith"].forEach((g) => {
-      $("#trad-" + g).hidden = !S.areas.includes(g === "love" ? "wedding" : g);
-      const sel = S.trad[g === "love" ? "wedding" : g] || ["all"];
+      $("#trad-" + g).hidden = !S.areas.includes(g);
+      const sel = S.trad[g] || ["all"];
       $(`.chips[data-group="${g}"]`).innerHTML = TRAD[g].map(([k, l]) => `<button class="chip ${sel.includes(k) ? "on" : ""}" data-k="${k}">${l}</button>`).join("");
     });
   }
   $$(".chips[data-group]").forEach((box) => box.addEventListener("click", (e) => {
     const c = e.target.closest(".chip"); if (!c) return;
-    const g = box.dataset.group === "love" ? "wedding" : box.dataset.group, k = c.dataset.k;
+    const g = box.dataset.group, k = c.dataset.k;
     let sel = (S.trad[g] || []).filter((x) => x !== "all");
     if (k === "all") sel = ["all"];
     else if (sel.includes(k)) sel = sel.filter((x) => x !== k); else sel.push(k);
@@ -286,47 +289,47 @@
   }));
 
   // ---------------- choose photos ----------------
-  // One screen with all her categories mixed together, so she sees variety straight away.
-  // The chips at the top narrow it to one category when she wants.
-  let pickFilter = "all";
-  function mixedBank() {
-    const rng = E.R(S.seed ^ 0x9e3779b9);
-    const cats = pickFilter === "all" ? S.areas : [pickFilter];
+  // One category at a time. Inside each category the photos are mixed, so a proposal, a ring and a
+  // wedding sit side by side at the top instead of five of each in a row.
+  function mixedFor(a) {
+    const rng = E.R(S.seed ^ E.hash(a));
     const rr = (lists) => { const out = []; for (let i = 0; ; i++) { let any = false; lists.forEach((l) => { if (l[i]) { out.push(l[i]); any = true; } }); if (!any) return out; } };
-    return rr(cats.map((a) => { const byQ = {}; BANK.filter((b) => b.a === a && allowed(b)).forEach((b) => { (byQ[b.q || ""] = byQ[b.q || ""] || []).push(b); }); return rr(rng.shuffle(Object.values(byQ).map((l) => rng.shuffle(l)))); }));
+    const byQ = {}; BANK.filter((b) => b.a === a && allowed(b)).forEach((b) => { const k = (b.q || "") + "|" + (b.s || ""); (byQ[k] = byQ[k] || []).push(b); });
+    return rr(rng.shuffle(Object.values(byQ).map((l) => rng.shuffle(l))));
   }
-  const pickTotal = () => S.areas.reduce((n, a) => n + (S.picks[a] || []).length + uploadsFor(a).length, 0) + uploadsFor("mine").length;
   function renderPick() {
-    if (!S.areas.length) return go("s-feel");
-    if (pickFilter !== "all" && !S.areas.includes(pickFilter)) pickFilter = "all";
-    $("#pick-kicker").textContent = "Choose your photos";
-    $("#pick-title").textContent = "Tap the photos you love";
-    $("#pick-filters").innerHTML = [["all", "All"]].concat(S.areas.map((a) => [a, AREAS[a].label])).map(([k, l]) => `<button class="chip ${pickFilter === k ? "on" : ""}" data-f="${k}">${l}</button>`).join("");
-    const upArea = pickFilter === "all" ? "mine" : pickFilter;
-    const ups = pickFilter === "all" ? S.areas.concat(["mine"]).flatMap((a) => uploadsFor(a)) : uploadsFor(pickFilter);
+    const a = S.areas[pickIdx]; if (!a) return go("s-feel");
+    $("#pick-kicker").textContent = `Choose your photos · ${pickIdx + 1} of ${S.areas.length}`;
+    $("#pick-title").textContent = AREAS[a].label;
+    const picks = S.picks[a] || [];
+    const ups = uploadsFor(a);
     let h = "";
-    if (uploadsFor(upArea).length < (upArea === "mine" ? 6 : MAX_UP)) h += `<button class="ph up" data-up="${upArea}"><b>+</b>Upload my own</button>`;
+    if (ups.length < MAX_UP) h += `<button class="ph up" data-up="${a}"><b>+</b>Upload my own</button>`;
     h += ups.map((u) => `<div class="ph"><img src="${u.url}" alt=""><span class="mine">Mine</span><button class="x" data-del="${u.id}" aria-label="Remove">×</button></div>`).join("");
-    h += mixedBank().map((b) => `<button class="ph ${(S.picks[b.a] || []).includes(b.id) ? "on" : ""}" data-id="${b.id}"><img src="bank/thumb/${b.id}.webp" alt="" loading="lazy"></button>`).join("");
+    h += mixedFor(a).map((b) => `<button class="ph ${picks.includes(b.id) ? "on" : ""}" data-id="${b.id}"><img src="bank/thumb/${b.id}.webp" alt="" loading="lazy"></button>`).join("");
     $("#pick-grid").innerHTML = h;
-    const n = pickTotal();
-    $("#pick-count").textContent = n ? `${n} chosen` : "We'll choose for you";
+    pickCount();
+    $("#pick-next").textContent = pickIdx < S.areas.length - 1 ? `Next: ${AREAS[S.areas[pickIdx + 1]].label}` : "Next";
   }
-  $("#pick-filters").addEventListener("click", (e) => { const c = e.target.closest("[data-f]"); if (!c) return; pickFilter = c.dataset.f; renderPick(); });
+  function pickCount() { const a = S.areas[pickIdx]; const n = (S.picks[a] || []).length + uploadsFor(a).length; $("#pick-count").textContent = n ? `${n} of ${MAX_PICKS} chosen` : `Pick up to ${MAX_PICKS}, or we'll choose`; }
   $("#pick-grid").addEventListener("click", async (e) => {
+    const a = S.areas[pickIdx];
     const del = e.target.closest("[data-del]");
     if (del) { await removeUpload(del.dataset.del); return renderPick(); }
-    const up = e.target.closest("[data-up]"); if (up) return askUpload(up.dataset.up, () => renderPick());
+    if (e.target.closest("[data-up]")) return askUpload(a, () => renderPick());
     const t = e.target.closest(".ph[data-id]"); if (!t) return;
-    const id = t.dataset.id; const a = BYID[id].a; const l = S.picks[a] || (S.picks[a] = []);
+    const id = t.dataset.id; const l = S.picks[a] || (S.picks[a] = []);
     const i = l.indexOf(id);
-    if (i >= 0) l.splice(i, 1); else { if (l.length >= MAX_PICKS) return toast(`Up to ${MAX_PICKS} from ${AREAS[a].label}. We'll choose the rest to match.`); l.push(id); }
+    if (i >= 0) l.splice(i, 1); else { if (l.length + uploadsFor(a).length >= MAX_PICKS) return toast(`That's ${MAX_PICKS} for ${AREAS[a].label}. Tap one to swap it.`); l.push(id); }
     S.photoIds = null; save();
-    t.classList.toggle("on", i < 0);
-    const n = pickTotal(); $("#pick-count").textContent = n ? `${n} chosen` : "We'll choose for you";
+    t.classList.toggle("on", i < 0); pickCount();
   });
-  $("#pick-auto").addEventListener("click", () => { S.areas.forEach((a) => { S.picks[a] = []; }); S.photoIds = null; save(); go("s-feel"); });
-  $("#pick-next").addEventListener("click", () => go("s-feel"));
+  $("#pick-auto").addEventListener("click", () => { S.picks[S.areas[pickIdx]] = []; S.photoIds = null; save(); advancePick(); });
+  $("#pick-next").addEventListener("click", advancePick);
+  function advancePick() {
+    if (pickIdx < S.areas.length - 1) { pickIdx++; renderPick(); window.scrollTo(0, 0); }
+    else go("s-feel");
+  }
 
   // uploads
   let uploadCb = null, uploadArea = null;
@@ -405,52 +408,53 @@
   ["feel-own", "aff-own"].forEach((id) => $("#" + id).addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); $(id === "feel-own" ? "#feel-add" : "#aff-add").click(); } }));
   function esc(s) { return String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]); }
 
-  // ---------------- looks ----------------
+  // ---------------- styles ----------------
+  // Every style is drawn live with her own photos and words, so she can see the range before choosing.
+  const STYLES = window.STYLES;
+  const styleBg = (st) => (st.bg ? { key: st.bg } : { key: "look" });
   async function renderLooks() {
     const box = $("#look-tiles");
-    const keys = Object.keys(LOOKS);
-    box.innerHTML = keys.map((k) => `<button class="look" data-k="${k}"><canvas width="10" height="20"></canvas><b>${LOOKS[k].name}</b><small>${LOOKS[k].feel}</small></button>`).join("");
+    box.innerHTML = STYLES.map((st) => `<button class="look" data-k="${st.key}"><canvas width="10" height="20"></canvas><b>${st.name}</b><small>${st.feel}</small></button>`).join("");
     const cvs = $$("#look-tiles canvas");
     cvs.forEach((cv) => { cv.style.aspectRatio = `1 / ${RATIO}`; });
-    for (let i = 0; i < keys.length; i++) {
+    for (let i = 0; i < STYLES.length; i++) {
       if (cur !== "s-look") return;
-      const k = keys[i];
-      try { await renderTo(cvs[i], { W: 400, H: Math.round(400 * RATIO), look: k, pal: 0, comp: LOOKS[k].comps[0], seed: S.seed, q: "thumb" }); } catch (e) { console.warn(e); }
+      const st = STYLES[i];
+      try { await renderTo(cvs[i], { W: 380, H: Math.round(380 * RATIO), look: st.look, pal: st.pal, comp: st.comp, seed: S.seed + i * 31, q: "thumb", background: styleBg(st) }); } catch (e) { console.warn(e); }
       await idle();
     }
   }
-  $("#look-tiles").addEventListener("click", (e) => { const b = e.target.closest(".look"); if (b) chooseLook(b.dataset.k); });
-  $("#look-unsure").addEventListener("click", () => chooseLook("harvest"));
-  function chooseLook(k) {
-    if (fromRefine) {
-      pushUndo(); S.look = k; if (!LOOKS[k].comps.includes(S.comp)) S.comp = LOOKS[k].comps[0];
-      S.pal = 0; save(); fromRefine = false; hist.pop(); return go("s-refine", false);
-    }
-    S.look = k; save(); go("s-boards");
+  $("#look-tiles").addEventListener("click", (e) => { const b = e.target.closest(".look"); if (b) chooseStyle(b.dataset.k); });
+  $("#look-unsure").addEventListener("click", () => chooseStyle(STYLES[Math.floor(Math.random() * STYLES.length)].key));
+  function chooseStyle(k) {
+    const st = STYLES.find((x) => x.key === k) || STYLES[0];
+    if (fromRefine) pushUndo();
+    Object.assign(S, { style: st.key, look: st.look, comp: st.comp, pal: st.pal, background: styleBg(st) }); save();
+    if (fromRefine) { fromRefine = false; hist.pop(); return go("s-refine", false); }
+    go("s-boards");
   }
 
-  // ---------------- three boards ----------------
+  // ---------------- three versions of her style ----------------
   let choices = [];
   async function renderBoards() {
-    const L = LOOKS[S.look];
-    const rng = E.R(S.seed ^ 0x5bd1e995);
-    const comps = [], ws = L.compWeights.slice(), cs = L.comps.slice();
-    while (comps.length < 3 && cs.length) { const c = rng.weighted(cs, ws); const j = cs.indexOf(c); comps.push(c); cs.splice(j, 1); ws.splice(j, 1); }
-    while (comps.length < 3) comps.push(L.comps[comps.length % L.comps.length]);
-    choices = comps.map((c, i) => ({ comp: c, seed: (S.seed + i * 7919) | 0, pal: i % L.palettes.length }));
-    $("#board-choices").innerHTML = choices.map((c, i) => `<button data-i="${i}"><canvas width="10" height="20"></canvas><small>${E.COMP_NAMES[c.comp] || ""}</small></button>`).join("");
+    // three genuinely different versions: new arrangement, a fresh set of her photos and new word styles
+    const idsFor = (ps) => { const old = S.photoSeed; S.photoSeed = ps; const ids = buildPhotoIds(); S.photoSeed = old; return ids; };
+    choices = [0, 1, 2].map((i) => { const ps = i ? (S.photoSeed + 104729 * i) | 0 : S.photoSeed; return { seed: (S.seed + 7919 * (i + 1)) | 0, photoSeed: ps, textSeed: (S.textSeed + 31337 * i) | 0, ids: i ? idsFor(ps) : photoIds() }; });
+    const st = STYLES.find((x) => x.key === S.style);
+    $("#boards-title").textContent = st ? `Three ways to wear ${st.name}. Tap your favourite.` : "Tap the one you love most.";
+    $("#board-choices").innerHTML = choices.map((c, i) => `<button data-i="${i}"><canvas width="10" height="20"></canvas><small>Version ${i + 1}</small></button>`).join("");
     const cvs = $$("#board-choices canvas");
     cvs.forEach((cv) => { cv.style.aspectRatio = `1 / ${RATIO}`; });
     for (let i = 0; i < choices.length; i++) {
       if (cur !== "s-boards") return;
       const c = choices[i];
-      try { await renderTo(cvs[i], { W: 480, H: Math.round(480 * RATIO), look: S.look, pal: c.pal, comp: c.comp, seed: c.seed, q: "thumb" }); } catch (e) { console.warn(e); }
+      try { await renderTo(cvs[i], { W: 480, H: Math.round(480 * RATIO), look: S.look, pal: S.pal, comp: S.comp, seed: c.seed, textSeed: c.textSeed, ids: c.ids, q: "thumb" }); } catch (e) { console.warn(e); }
       await idle();
     }
   }
   $("#board-choices").addEventListener("click", (e) => {
     const b = e.target.closest("button[data-i]"); if (!b) return;
-    const c = choices[+b.dataset.i]; Object.assign(S, { comp: c.comp, seed: c.seed, pal: c.pal }); save();
+    const c = choices[+b.dataset.i]; Object.assign(S, { seed: c.seed, photoSeed: c.photoSeed, textSeed: c.textSeed, photoIds: c.ids }); save();
     undo.length = 0; go("s-refine");
   });
 
@@ -481,8 +485,9 @@
     pushUndo();
     if (act === "photos") { S.photoSeed = rand(); S.photoIds = buildPhotoIds(); }
     if (act === "colours") { undo.pop(); return openColours(); }
+    if (act === "background") { undo.pop(); return openColours(); }
     if (act === "words") S.textSeed = rand();
-    if (act === "layout") { const i = L.comps.indexOf(S.comp); S.comp = L.comps[(i + 1) % L.comps.length]; S.seed = rand(); }
+    if (act === "layout") S.seed = rand();
     save(); renderRefine();
   });
 
@@ -510,11 +515,25 @@
     }).join("");
     $("#sheet").hidden = false;
   }
-  function openColours() {
-    sheetMode = "colours"; $("#sheet-title").textContent = "Colours for " + LOOKS[S.look].name;
-    const L = LOOKS[S.look];
-    $("#sheet-grid").innerHTML = L.palettes.map((p, i) => `<button class="ph palopt ${S.pal % L.palettes.length === i ? "on" : ""}" data-pal="${i}"><span class="pal">${[p.bg, p.bgPaper, p.cream, p.accent, p.dark].map((c) => `<i style="background:${c}"></i>`).join("")}</span><span class="bgname">${p.name || "Colours " + (i + 1)}</span></button>`).join("");
+  // Colours: small previews of HER board in each colour option, so she sees exactly what she gets
+  let colourToken = 0;
+  async function openColours() {
+    sheetMode = "colours"; $("#sheet-title").textContent = "Choose your colours";
+    const L = LOOKS[S.look]; const t = ++colourToken;
+    const st = (window.STYLES || []).find((x) => x.key === S.style);
+    const orig = st ? { key: st.bg || "look" } : { key: "look" };
+    const opts = [{ id: "orig", name: "Original colours", pal: st ? st.pal : S.pal, background: orig }]
+      .concat(window.BACKGROUNDS.filter((b) => b.key !== "look" && b.key !== orig.key).map((b) => ({ id: "bg:" + b.key, name: b.name, pal: S.pal, background: { key: b.key } })));
+    const isOrig = (S.background || {}).key === orig.key || (!S.background && orig.key === "look");
+    const curId = isOrig ? "orig" : "bg:" + (S.background || {}).key;
+    $("#sheet-grid").innerHTML = opts.map((o) => `<button class="ph colopt ${o.id === curId ? "on" : ""}" data-col="${o.id}"><canvas width="10" height="20"></canvas><span class="bgname">${o.name}</span></button>`).join("");
     $("#sheet").hidden = false;
+    const cvs = $$("#sheet-grid canvas");
+    for (let i = 0; i < opts.length; i++) {
+      if (t !== colourToken || $("#sheet").hidden) return;
+      try { await renderTo(cvs[i], { W: 240, H: Math.round(240 * RATIO), look: S.look, pal: opts[i].pal, comp: S.comp, seed: S.seed, q: "thumb", background: opts[i].background }); } catch (e) { console.warn(e); }
+      await idle();
+    }
   }
   function openBgPhotos() {
     sheetMode = "bgphoto"; $("#sheet-title").textContent = "Choose the photo for your background";
@@ -538,8 +557,15 @@
   $("#sheet-close").addEventListener("click", closeSheet);
   $("#sheet").addEventListener("click", (e) => { if (e.target.id === "sheet") closeSheet(); });
   $("#sheet-grid").addEventListener("click", (e) => {
-    const po = e.target.closest("[data-pal]");
-    if (po) { pushUndo(); S.pal = +po.dataset.pal; if (S.background && S.background.key !== "look") S.background = { key: "look" }; save(); closeSheet(); return renderRefine(); }
+    const co = e.target.closest("[data-col]");
+    if (co) {
+      const [kind, v] = co.dataset.col.split(":");
+      if (kind === "bg" && v === "photo") return openBgPhotos();
+      pushUndo();
+      if (kind === "orig") { const st = (window.STYLES || []).find((x) => x.key === S.style); S.pal = st ? st.pal : S.pal; S.background = { key: st && st.bg ? st.bg : "look" }; }
+      else S.background = { key: v };
+      save(); closeSheet(); return renderRefine();
+    }
     const bgb = e.target.closest("[data-bg]");
     if (bgb) { if (bgb.dataset.bg === "photo") return openBgPhotos(); pushUndo(); S.background = { key: bgb.dataset.bg }; save(); closeSheet(); return renderRefine(); }
     const bgp = e.target.closest("[data-bgid]");

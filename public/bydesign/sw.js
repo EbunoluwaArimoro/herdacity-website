@@ -1,5 +1,5 @@
 // Keeps the app and photos on the phone after the first visit, so the board still works on weak signal.
-const V = "bydesign-v4";
+const V = "bydesign-v5";
 const SHELL = ["./", "index.html", "styles.css", "fonts.css", "config.js", "looks.js", "art.js", "engine.js", "app.js", "bank/bank.json"];
 self.addEventListener("install", (e) => { e.waitUntil(caches.open(V).then((c) => c.addAll(SHELL)).then(() => self.skipWaiting())); });
 self.addEventListener("activate", (e) => { e.waitUntil(caches.keys().then((ks) => Promise.all(ks.filter((k) => k !== V).map((k) => caches.delete(k)))).then(() => self.clients.claim())); });

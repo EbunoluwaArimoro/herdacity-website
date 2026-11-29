@@ -270,7 +270,12 @@
     shadow(ctx, u, S.sticky ? 1.2 : 0.8); ctx.fillStyle = paper;
     if (b.edge === "torn") torn(ctx, X, Y, b.w, b.h, rng, u * 0.7, "tb"); else { ctx.beginPath(); ctx.rect(X, Y, b.w, b.h); }
     ctx.fill(); noShadow(ctx);
-    grain(ctx, X, Y, b.w, b.h, isDark(paper) ? 0.12 : 0.07);
+    grain(ctx, X, Y, b.w, b.h, isDark(paper) ? 0.16 : 0.12);
+    // aged paper: slightly darker edges and a few fibres, so each card feels like a real piece of paper
+    ctx.save(); ctx.beginPath(); ctx.rect(X, Y, b.w, b.h); ctx.clip();
+    const eg = ctx.createRadialGradient(0, 0, Math.min(b.w, b.h) * 0.35, 0, 0, Math.max(b.w, b.h) * 0.75); eg.addColorStop(0, "rgba(90,60,30,0)"); eg.addColorStop(1, isDark(paper) ? "rgba(0,0,0,0.25)" : "rgba(110,75,40,0.14)"); ctx.fillStyle = eg; ctx.fillRect(X, Y, b.w, b.h);
+    ctx.strokeStyle = isDark(paper) ? "rgba(255,255,255,0.06)" : "rgba(90,60,30,0.08)"; ctx.lineWidth = u * 0.06; for (let i = 0; i < 18; i++) { const fx = X + rng() * b.w, fy = Y + rng() * b.h, a = rng() * 6.3, l = u * rng.range(0.5, 1.6); ctx.beginPath(); ctx.moveTo(fx, fy); ctx.lineTo(fx + Math.cos(a) * l, fy + Math.sin(a) * l); ctx.stroke(); }
+    ctx.restore();
     if (S.lines) { ctx.strokeStyle = hexA(pal.ink, 0.08); ctx.lineWidth = u * 0.12; for (let yy = Y + b.h * 0.12; yy < Y + b.h; yy += u * 2.6) { ctx.beginPath(); ctx.moveTo(X, yy); ctx.lineTo(X + b.w, yy); ctx.stroke(); } const vg = ctx.createRadialGradient(0, 0, b.w * 0.2, 0, 0, b.w * 0.8); vg.addColorStop(0, "rgba(120,90,50,0)"); vg.addColorStop(1, "rgba(120,90,50,0.16)"); ctx.fillStyle = vg; ctx.fillRect(X, Y, b.w, b.h); }
     if (S.sticky) { ctx.fillStyle = "rgba(0,0,0,0.05)"; ctx.beginPath(); ctx.moveTo(X + b.w, Y + b.h * 0.8); ctx.lineTo(X + b.w, Y + b.h); ctx.lineTo(X + b.w * 0.8, Y + b.h); ctx.fill(); }
     if (b.doodle) icon(ctx, b.doodle, X + b.w * 0.82, Y + b.h * 0.2, Math.min(b.w, b.h) * 0.22, 0, textOn(paper, pal), 0.35);
@@ -447,6 +452,117 @@
     ctx.restore();
   }
 
+
+  // ---------- charm: hand-drawn doodles, bows, patterned tape ----------
+  function heartD(ctx, x, y, sz, col, u, fill) {
+    ctx.save(); ctx.translate(x, y); ctx.beginPath(); ctx.moveTo(0, sz * 0.35);
+    ctx.bezierCurveTo(-sz * 0.95, -sz * 0.25, -sz * 0.45, -sz * 0.95, 0, -sz * 0.35);
+    ctx.bezierCurveTo(sz * 0.45, -sz * 0.95, sz * 0.95, -sz * 0.25, 0, sz * 0.35);
+    if (fill) { ctx.fillStyle = col; ctx.fill(); } ctx.strokeStyle = fill ? hexA("#000000", 0.15) : col; ctx.lineWidth = u * 0.28; ctx.lineJoin = "round"; ctx.stroke(); ctx.restore();
+  }
+  function starD(ctx, x, y, sz, col, u, rot) {
+    ctx.save(); ctx.translate(x, y); ctx.rotate(rot || 0); ctx.beginPath();
+    for (let i = 0; i < 10; i++) { const r = i % 2 ? sz * 0.42 : sz; const a = -Math.PI / 2 + i * Math.PI / 5; ctx.lineTo(Math.cos(a) * r, Math.sin(a) * r); }
+    ctx.closePath(); ctx.fillStyle = col; ctx.fill(); ctx.strokeStyle = hexA("#000000", 0.12); ctx.lineWidth = u * 0.15; ctx.stroke(); ctx.restore();
+  }
+  function flowerD(ctx, x, y, sz, col, u, centre) {
+    ctx.save(); ctx.translate(x, y);
+    for (let i = 0; i < 5; i++) { ctx.save(); ctx.rotate(i * Math.PI * 2 / 5); ctx.beginPath(); ctx.ellipse(0, -sz * 0.5, sz * 0.3, sz * 0.5, 0, 0, 6.3); ctx.fillStyle = col; ctx.fill(); ctx.strokeStyle = hexA("#000000", 0.12); ctx.lineWidth = u * 0.12; ctx.stroke(); ctx.restore(); }
+    ctx.beginPath(); ctx.arc(0, 0, sz * 0.22, 0, 6.3); ctx.fillStyle = centre || "#f2c94c"; ctx.fill(); ctx.restore();
+  }
+  function bowD(ctx, x, y, sz, col, u, rot) { // a ribbon bow, the coquette touch
+    ctx.save(); ctx.translate(x, y); ctx.rotate(rot || 0); ctx.fillStyle = col; ctx.strokeStyle = hexA("#000000", 0.18); ctx.lineWidth = u * 0.14;
+    const loop = (s) => { ctx.beginPath(); ctx.moveTo(0, 0); ctx.bezierCurveTo(s * sz * 0.4, -sz * 0.75, s * sz * 1.15, -sz * 0.45, s * sz * 0.95, sz * 0.05); ctx.bezierCurveTo(s * sz * 0.8, sz * 0.4, s * sz * 0.35, sz * 0.25, 0, 0); ctx.fill(); ctx.stroke(); };
+    const tail = (s) => { ctx.beginPath(); ctx.moveTo(0, 0); ctx.quadraticCurveTo(s * sz * 0.25, sz * 0.6, s * sz * 0.55, sz * 1.05); ctx.lineTo(s * sz * 0.3, sz * 0.95); ctx.quadraticCurveTo(s * sz * 0.05, sz * 0.55, 0, 0); ctx.fill(); ctx.stroke(); };
+    tail(-1); tail(1); loop(-1); loop(1);
+    ctx.beginPath(); ctx.ellipse(0, 0, sz * 0.16, sz * 0.2, 0, 0, 6.3); ctx.fill(); ctx.stroke(); ctx.restore();
+  }
+  function butterflyD(ctx, x, y, sz, col, u, rot) {
+    ctx.save(); ctx.translate(x, y); ctx.rotate(rot || 0); ctx.strokeStyle = col; ctx.lineWidth = u * 0.25; ctx.lineJoin = "round";
+    [-1, 1].forEach(s => { ctx.beginPath(); ctx.moveTo(0, 0); ctx.bezierCurveTo(s * sz, -sz * 0.9, s * sz * 1.1, sz * 0.1, 0, 0); ctx.bezierCurveTo(s * sz * 0.8, sz * 0.2, s * sz * 0.6, sz * 0.8, 0, sz * 0.1); ctx.stroke(); });
+    ctx.beginPath(); ctx.moveTo(0, -sz * 0.3); ctx.lineTo(0, sz * 0.35); ctx.stroke(); ctx.restore();
+  }
+  function scribbleCircle(ctx, r, col, u, rng) { // a pen loop around a word
+    ctx.save(); ctx.strokeStyle = col; ctx.lineWidth = u * 0.3; ctx.lineCap = "round"; ctx.beginPath();
+    const cx = r.x + r.w / 2, cy = r.y + r.h / 2, rx = r.w * 0.62, ry = r.h * 0.85;
+    for (let a = 0.3; a < Math.PI * 2 + 0.9; a += 0.15) { const j = 1 + rng.range(-0.03, 0.03); ctx.lineTo(cx + Math.cos(a) * rx * j, cy + Math.sin(a) * ry * j); }
+    ctx.stroke(); ctx.restore();
+  }
+  function washi(ctx, cx, cy, w, h, rot, cols, rng, u) { // patterned tape: stripes, dots or gingham
+    ctx.save(); ctx.translate(cx, cy); ctx.rotate(rot); jag(ctx, -w / 2, -h / 2, w, h, rng, h * 0.12); ctx.save(); ctx.clip();
+    ctx.globalAlpha = 0.88; ctx.fillStyle = cols[0]; ctx.fillRect(-w / 2 - 5, -h / 2 - 5, w + 10, h + 10);
+    const kind = rng.int(0, 2); ctx.fillStyle = cols[1];
+    if (kind === 0) for (let x = -w / 2; x < w / 2; x += h * 0.5) ctx.fillRect(x, -h / 2, h * 0.22, h);
+    else if (kind === 1) for (let x = -w / 2; x < w / 2; x += h * 0.45) for (let y = -h / 2 + h * 0.25; y < h / 2; y += h * 0.45) { ctx.beginPath(); ctx.arc(x + ((y > 0) ? h * 0.22 : 0), y, h * 0.09, 0, 6.3); ctx.fill(); }
+    else { ctx.globalAlpha = 0.35; for (let x = -w / 2; x < w / 2; x += h * 0.5) ctx.fillRect(x, -h / 2, h * 0.25, h); for (let y = -h / 2; y < h / 2; y += h * 0.5) ctx.fillRect(-w / 2, y, w, h * 0.25); }
+    ctx.restore(); ctx.globalAlpha = 0.2; grain(ctx, -w / 2, -h / 2, w, h, 0.3); ctx.restore();
+  }
+  // Scatter charm around the board: bows and stickers on corners, doodles beside words. Never on a face.
+  function charm(ctx, st, faces, texts, tiles) {
+    const { rng, u, look, W, H, land } = st; const cols = look.doodle || ["#e9a3a8", "#d8b36a"]; const amt = look.art || 1;
+    const ok = (x, y, r) => { const b = { x: x - r, y: y - r, w: r * 2, h: r * 2 }; return !faces.some(f => inter(f, b) > 0) && (land || y > H * 0.26) && x > 0 && x < W && y < H; };
+    const kinds = ["heart", "star", "flower", "bow", "sparkle", "butterfly", "heartfill"];
+    const drawOne = (k, x, y, sz) => {
+      const c = rng.pick(cols); const rot = rng.range(-0.4, 0.4);
+      if (k === "heart") heartD(ctx, x, y, sz, c, u, false); else if (k === "heartfill") heartD(ctx, x, y, sz * 0.8, c, u, true);
+      else if (k === "star") starD(ctx, x, y, sz * 0.7, c, u, rot); else if (k === "flower") flowerD(ctx, x, y, sz * 0.75, c, u, rng.pick(cols));
+      else if (k === "bow") bowD(ctx, x, y, sz * 0.8, c, u, rot * 0.5); else if (k === "butterfly") butterflyD(ctx, x, y, sz * 0.8, c, u, rot);
+      else { sparkle(ctx, x, y, sz * 0.6, c); sparkle(ctx, x + sz * 0.7, y - sz * 0.5, sz * 0.3, c); }
+    };
+    // beside words and affirmations
+    (texts || []).forEach(t => {
+      if (!rng.chance(Math.min(0.95, 0.8 * amt))) return; const sz = u * rng.range(3.6, 5.6);
+      const corners = rng.shuffle([[t.x, t.y], [t.x + t.w, t.y], [t.x + t.w, t.y + t.h], [t.x, t.y + t.h]]);
+      for (const [x, y] of corners) { const dx = (x > t.x + t.w / 2 ? 1 : -1) * sz * 0.35, dy = (y > t.y + t.h / 2 ? 1 : -1) * sz * 0.35; if (ok(x + dx, y + dy, sz)) { drawOne(rng.pick(kinds), x + dx, y + dy, sz); break; } }
+    });
+    // bows and washi tape on some photos
+    (tiles || []).forEach(t => {
+      if (rng.chance(0.28 * amt)) { const sz = u * rng.range(4, 5.8); const x = t.x + t.w * rng.pick([0.12, 0.88]), y = t.y + u; if (ok(x, y, sz * 1.2)) drawOne(rng.chance(0.6) ? "bow" : "heartfill", x, y, sz); }
+      else if (rng.chance(0.22 * amt)) { const x = t.x + t.w * rng.pick([0.1, 0.9]), y = t.y + t.h * rng.pick([0.05, 0.95]); const w = u * 12, h = u * 3.2; if (ok(x, y, w * 0.5)) washi(ctx, x, y, w, h, rng.pick([-0.7, 0.7]) + rng.range(-0.2, 0.2), [rng.pick(cols), "#ffffff"], rng, u); }
+    });
+    // open space never stays plain: colourful doodles and a few bigger line drawings
+    const avoid = (texts || []).concat(tiles || []);
+    const region = land ? { x: W * 0.12, y: H * 0.02, w: W * 0.87, h: H * 0.9 } : { x: W * 0.02, y: H * 0.255, w: W * 0.96, h: H * 0.73 };
+    const nGap = Math.round(10 * amt);
+    for (let i = 0; i < nGap; i++) {
+      const big = i < 3; const sz = big ? u * rng.range(9, 13) : u * rng.range(4, 6.5);
+      const sp = freeSpot(rng, sz * 1.4, sz * 1.4, region, avoid.concat(faces), 40); if (!sp) continue;
+      const x = sp.x + sp.w / 2, y = sp.y + sp.h / 2;
+      if (big) icon(ctx, rng.pick(st.motifs), x, y, sz, rng.range(-0.2, 0.2), isDark(st.pal.bg) && st.comp !== "scrapbook" && st.comp !== "arches" ? hexA("#ffffff", 0.75) : hexA(st.pal.ink, 0.8), 1);
+      else drawOne(rng.pick(kinds), x, y, sz);
+      avoid.push(sp);
+    }
+    // the top band under the clock gets a couple of small ones too
+    if (!land) for (let i = 0; i < 3; i++) { const x = W * rng.range(0.55, 0.95), y = H * rng.range(0.035, 0.1); drawOne(rng.pick(["heart", "star", "sparkle", "flower"]), x, y, u * rng.range(2.6, 3.6)); }
+    // a scribbled ring around one short word
+    const short = (texts || []).filter(t => t.word && t.w < W * 0.4); if (short.length && rng.chance(0.5 * amt)) { const t = rng.pick(short); scribbleCircle(ctx, t, rng.pick(cols), u, rng); }
+  }
+
+  // ---------- every board shows her affirmations ----------
+  function ensureAffs(ctx, st) {
+    const { W, H, rng, pal, u, land } = st; const T = st.text; const faces = st.faces || []; const texts = st.texts || [];
+    const want = Math.min(2, T.affs.length); const used = st.affUsed || new Set(); let have = used.size;
+    const left = T.affs.filter(a => !used.has(a));
+    const region = land ? { x: W * 0.13, y: H * 0.05, w: W * 0.85, h: H * 0.85 } : { x: W * 0.03, y: H * 0.28, w: W * 0.94, h: H * 0.69 };
+    for (const a of left) {
+      if (have >= want) break;
+      let placed = null;
+      for (const sc of [1, 0.85, 0.7]) {
+        const w = (land ? W * 0.16 : W * 0.44) * sc, h = (land ? H * 0.17 : W * 0.24) * sc;
+        for (let k = 0; k < 120 && !placed; k++) {
+          const r = { x: rng.range(region.x, region.x + region.w - w), y: rng.range(region.y, region.y + region.h - h), w, h };
+          if (faces.some(f => inter(f, grow(r, u)) > 0) || texts.some(t => inter(t, grow(r, u * 0.5)) > 0)) continue;
+          placed = r;
+        }
+        if (placed) break;
+      }
+      if (!placed) continue;
+      card(ctx, Object.assign(placed, { rot: rng.range(-0.04, 0.04), edge: rng.chance(0.4) ? "torn" : null }), a, st.text.cardStyles[have % st.text.cardStyles.length], pal, u, rng);
+      washi(ctx, placed.x + placed.w / 2, placed.y + u * 0.5, placed.w * 0.4, u * 2.8, rng.range(-0.1, 0.1), [rng.pick(st.look.doodle || [pal.tape]), "#ffffff"], rng, u);
+      texts.push(placed); have++;
+    }
+  }
+
   // ---------- compositions ----------
   // Each returns nothing; it draws, and records photo hit boxes in st.slots.
   function textPlan(spec, rng, look) {
@@ -501,7 +617,7 @@
     textCells.forEach((c, i) => {
       const b = { x: c.x + u * 0.3, y: c.y + u * 0.3, w: c.w - u * 0.6, h: c.h - u * 0.6, rot: rng.range(-0.015, 0.015) };
       if (!c.text) return;
-      if (c.kind === "aff") card(ctx, Object.assign(b, { doodle: rng.chance(0.3) ? rng.pick(st.motifs) : null }), c.text, T.cardStyles[i % T.cardStyles.length], pal, u, rng);
+      if (c.kind === "aff") { st.affUsed.add(c.text); card(ctx, Object.assign(b, { doodle: rng.chance(0.3) ? rng.pick(st.motifs) : null, edge: rng.chance(0.3) ? "torn" : null }), c.text, T.cardStyles[i % T.cardStyles.length], pal, u, rng); }
       else card(ctx, b, c.text, rng.pick(["whiteCond", "greyCond"].filter(k => look.cards.includes(k)).concat(["whiteCond"])), pal, u, rng);
       texts.push(c);
     });
@@ -525,6 +641,7 @@
     texts.push(titleR);
     // feeling words as strips over the seams, kept off faces and other words
     st.faces = faces; placeStrips(ctx, st, T.feelings.slice(), faces, texts, land ? { x: W * 0.13, y: H * 0.05, w: W * 0.85, h: H * 0.83 } : { x: W * 0.04, y: H * 0.3, w: W * 0.92, h: H * 0.6 }, cells);
+    st.texts = texts; st.tiles = photoCells.filter(c => c.ph);
   }
 
   function placeStrips(ctx, st, words, faces, texts, area, cells) {
@@ -545,7 +662,7 @@
           if (r.x < area.x || r.x + r.w > area.x + area.w || r.y < area.y || r.y + r.h > area.y + area.h) continue;
           if (faces.some(f => inter(f, grow(r, u * 0.5)) > 0)) continue;
           if (texts.some(t => inter(t, grow(r, u * 0.8)) > 0)) continue;
-          const box = strip(ctx, x, y, word, sk, size, rng.range(-0.05, 0.05), pal, u, rng); texts.push(box); return;
+          const box = strip(ctx, x, y, word, sk, size, rng.range(-0.05, 0.05), pal, u, rng); box.word = true; texts.push(box); return;
         }
       }
     });
@@ -654,12 +771,13 @@
       // no open space left: let the card overlap the edge of a print, never a face or the title
       for (let k = 0; !s && k < 80; k++) { const r = { x: rng.range(region.x, region.x + region.w - w), y: rng.range(region.y, region.y + region.h - h), w, h }; if (!faces.some(f => inter(f, grow(r, u)) > 0) && !texts.some(t => inter(t, grow(r, u)) > 0)) s = r; }
       if (!s) return;
-      card(ctx, Object.assign(s, { rot: rng.range(-0.05, 0.05) }), a, T.cardStyles[i % T.cardStyles.length], pal, u, rng); texts.push(s);
+      st.affUsed.add(a); card(ctx, Object.assign(s, { rot: rng.range(-0.05, 0.05), edge: rng.chance(0.35) ? "torn" : null }), a, T.cardStyles[i % T.cardStyles.length], pal, u, rng); texts.push(s);
     });
     // feeling words as strips and pieces of tape
     st.allowScript = true;
     st.faces = faces; placeStrips(ctx, st, T.feelings.slice(0, 5), faces, texts.concat(placed.map(p => grow(p, -Math.min(p.w, p.h) * 0.3))), region, placed);
     doodles(ctx, st, avoid.concat(texts), region, lineCol);
+    st.texts = texts; st.tiles = placed;
   }
 
   function spotNear(rng, w, h, anchors, region, faces, texts, u) {
@@ -729,11 +847,12 @@
     let ci = 0;
     items.filter(i => i.type === "aff" || i.type === "word").forEach(it => {
       if (it.type === "word") card(ctx, it, it.text, rng.pick(["whiteCond", "greyCond"]), pal, u, rng);
-      else card(ctx, Object.assign(it, { doodle: rng.chance(0.35) ? rng.pick(st.motifs) : null }), it.text, T.cardStyles[ci++ % T.cardStyles.length], pal, u, rng);
+      else { st.affUsed.add(it.text); card(ctx, Object.assign(it, { doodle: rng.chance(0.35) ? rng.pick(st.motifs) : null }), it.text, T.cardStyles[ci++ % T.cardStyles.length], pal, u, rng); }
       texts.push(it);
     });
     if (titleR) { title(ctx, titleR, st.word, T.title === "script" ? "script" : T.title, pal, u, rng, false); texts.push(titleR); if (!land) { icon(ctx, st.motif, titleR.x + titleR.w * 0.9, titleR.y + titleR.h * 0.2, titleR.h * 0.35, 0.2, pal.ink, 0); } }
     st.faces = faces; placeStrips(ctx, st, T.feelings.slice(), faces, texts, land ? { x: W * 0.13, y: H * 0.05, w: W * 0.85, h: H * 0.83 } : { x: W * 0.04, y: H * 0.3, w: W * 0.92, h: H * 0.6 }, items.filter(i => i.type === "photo").map(i => ({ x: i.x, y: i.y, w: i.w, h: i.h + g / 2, ph: i.ph })));
+    st.texts = texts; st.tiles = items.filter(i => i.type === "photo" && i.ph);
   }
 
 
@@ -742,8 +861,9 @@
     const { W, H, rng, pal, look, u, land } = st; const T = st.text;
     paintBg(ctx, st, pal.bgPaper);
     const big = st.photos.filter(p => !p.small);
-    const score = p => (p.faces && p.faces.length ? Math.max(...p.faces.map(f => f[2] * f[3])) * 12 : 0) + (p.area === "style" || p.area === "mine" ? 0.8 : 0) + ((p.img.naturalHeight || p.img.height) > (p.img.naturalWidth || p.img.width) ? 0.5 : 0);
-    const hero = big.slice(0, 14).sort((a, b) => score(b) - score(a))[0] || st.photos[0];
+    const fa = p => Math.max(0, ...(p.faces || []).map(f => f[2] * f[3]));
+    const score = p => (fa(p) > 0.006 ? 3 + Math.min(2, fa(p) * 30) : 0) + (p.area === "her" || p.area === "mine" ? 0.8 : 0) + ((p.img.naturalHeight || p.img.height) > (p.img.naturalWidth || p.img.width) ? 0.5 : 0);
+    const hero = big.slice().sort((a, b) => score(b) - score(a))[0] || st.photos[0];
     const heroR = land ? { x: W * 0.44, y: 0, w: W * 0.56, h: H } : { x: 0, y: 0, w: W, h: H };
     const faces = hero ? photoTile(ctx, heroR, hero, look, pal, u, rng) : [];
     if (hero) st.slots.push({ hit: heroR, photo: hero });
@@ -758,8 +878,9 @@
     const mast = (st.word || "2027").toLocaleUpperCase(); const mf = famFor(mast, "Playfair Display");
     const f = fit(ctx, mast, tw, land ? H * 0.2 : H * 0.085, { fam: mf, wt: 800, max: land ? H * 0.2 : H * 0.085, min: u * 4, single: true, lh: 1, track: -0.01 });
     const my = land ? H * 0.08 : H * 0.028; drawFit(ctx, f, tx0, my, tw, land ? H * 0.2 : H * 0.085, "left", land ? pal.accent : light, { base: 0.82 });
+    const mastR = { x: tx0, y: my, w: tw, h: (land ? H * 0.2 : H * 0.085) + u * 4 };
     ctx.save(); ctx.font = font("normal", 600, u * 1.9, "Montserrat"); ctx.fillStyle = ink; ctx.textBaseline = "alphabetic";
-    fillT(ctx, "THE 2027 ISSUE", tx0, my + (land ? H * 0.2 : H * 0.085) + u * 2.6, u * 0.45, "left"); ctx.restore();
+    fillT(ctx, "2027 ISSUE", tx0, my + (land ? H * 0.2 : H * 0.085) + u * 2.6, u * 0.45, "left"); ctx.restore();
     // cover lines on the side away from her face
     const fc = faces.length ? faces.reduce((a, r) => a + r.x + r.w / 2, 0) / faces.length : W * 0.6;
     const leftSide = land ? true : fc > W * 0.5;
@@ -767,7 +888,7 @@
     const blocks = [];
     const n = Math.max(T.feelings.length, T.affs.length);
     for (let i = 0; i < Math.min(n, 3); i++) blocks.push({ word: T.feelings[i], line: T.affs[i] });
-    let y = land ? H * 0.42 : H * 0.56; const texts = [];
+    let y = land ? H * 0.42 : H * 0.56; const texts = [mastR];
     blocks.forEach((bk, i) => {
       if (y > (land ? H * 0.86 : H * 0.88)) return;
       if (bk.word) {
@@ -781,7 +902,7 @@
         const fam = famFor(bk.line, "Playfair Display");
         const ff = fit(ctx, bk.line, colW, u * 11, { fam, st: "italic", wt: 400, max: u * 3.8, min: u * 2, lh: 1.18 });
         const hh = ff.lines.length * ff.lh; const r = { x: colX, y, w: colW, h: hh };
-        if (!faces.some(fr => inter(fr, r) > 0)) { drawFit(ctx, ff, colX, y, colW, hh, "left", ink); texts.push(r); }
+        if (!faces.some(fr => inter(fr, r) > 0)) { drawFit(ctx, ff, colX, y, colW, hh, "left", ink); texts.push(r); st.affUsed.add(bk.line); }
         y += hh + u * 2.4;
       }
     });
@@ -807,7 +928,7 @@
       if (faces.some(fr => inter(fr, bb) > 0) || texts.some(tr => inter(tr, bb) > 0) || bb.y + bb.h > H * 1.02) return;
       const f2 = photoTile(ctx, t, ph, look, pal, u, rng); faces.push(...f2); st.slots.push({ hit: bb, photo: ph });
     });
-    st.faces = faces;
+    st.faces = faces; st.texts = texts; st.tiles = [];
   }
 
   // ---------- Arches: photos in arched frames on calm paper ----------
@@ -829,13 +950,13 @@
     const x0 = m; const aH = colW * 1.42, lab = u * 4.2;
     const y0 = land ? H * 0.05 : H * 0.39;
     const affs = T.affs.slice(0, 3); const cardAt = land ? [[1, 1], [3, 0], [4, 1]] : [[1, 1], [0, 2], [2, 3]];
-    const feel = T.feelings.slice(); const faces = []; let pi = 0;
+    const feel = T.feelings.slice(); const faces = []; let pi = 0; const archTexts = [tb], archTiles = [];
     for (let c = 0; c < cols; c++) {
       let y = y0 + (c % 2 ? aH * 0.42 : 0) - (c % 2 && !land ? 0 : 0);
       for (let r = 0; y < H * 1.02; r++) {
         const x = x0 + c * (colW + g);
         const ci = cardAt.findIndex(([cc, rr]) => cc === c && rr === r);
-        if (ci >= 0 && affs[ci]) {
+        if (ci >= 0 && affs[ci]) { st.affUsed.add(affs[ci]); archTexts.push({ x, y, w: colW, h: aH });
           ctx.save(); shadow(ctx, u, 0.5); archPath(ctx, x, y, colW, aH); ctx.fillStyle = pal.cream; ctx.fill(); noShadow(ctx); ctx.clip(); grain(ctx, x, y, colW, aH, 0.06); ctx.restore();
           const t = affs[ci]; const fa = famFor(t, "Cormorant Garamond"); const f2 = fit(ctx, t, colW * 0.78, aH * 0.55, { fam: fa, st: "italic", wt: 600, max: colW * 0.2, min: u * 1.6, lh: 1.2 });
           drawFit(ctx, f2, x + colW * 0.11, y + aH * 0.3, colW * 0.78, aH * 0.55, "center", textOn(pal.cream, pal));
@@ -844,7 +965,7 @@
           const ph = st.photos[pi++]; if (!ph) break;
           ctx.save(); archPath(ctx, x, y, colW, aH); ctx.clip(); const f = photoTile(ctx, { x, y, w: colW, h: aH }, ph, look, pal, u, rng); ctx.restore(); faces.push(...f);
           ctx.save(); ctx.strokeStyle = line; ctx.lineWidth = u * 0.15; archPath(ctx, x - u * 0.9, y - u * 0.9, colW + u * 1.8, aH + u * 0.9); ctx.stroke(); ctx.restore();
-          st.slots.push({ hit: { x, y, w: colW, h: aH }, photo: ph });
+          st.slots.push({ hit: { x, y, w: colW, h: aH }, photo: ph }); archTiles.push({ x, y: y + aH * 0.4, w: colW, h: aH * 0.6 });
           // a word that means the same thing sits under its arch
           let wi = feel.findIndex(w => affinity(homeOf(w), ph.area) > 0);
           if (wi < 0 && feel.length > 0 && rng.chance(0.35)) wi = 0;
@@ -853,7 +974,7 @@
         y += aH + lab + g * 0.4;
       }
     }
-    st.faces = faces;
+    st.faces = faces; st.texts = archTexts; st.tiles = archTiles;
   }
 
   // ---------- Photo Booth: strips of four, one strip per part of her life ----------
@@ -896,13 +1017,13 @@
       let s;
       if (!land) { const w = W * 0.43, h = Math.min(H * 0.985 - bottom - u * 2, W * 0.26); if (h > W * 0.12) s = { x: W * (0.05 + i * 0.475), y: bottom + u * 1.5 + (i % 2 ? u * 1.2 : 0), w, h: h - u * 1.2 }; }
       else { const w = W * 0.13, h = H * 0.15; s = spotNear(rng, w, h, strips, { x: W * 0.13, y: H * 0.04, w: W * 0.85, h: H * 0.88 }, faces, texts, u); }
-      if (s) { card(ctx, Object.assign(s, { rot: rng.range(-0.04, 0.04) }), a, T.cardStyles[i % T.cardStyles.length], pal, u, rng); texts.push(s); }
+      if (s) { st.affUsed.add(a); card(ctx, Object.assign(s, { rot: rng.range(-0.04, 0.04) }), a, T.cardStyles[i % T.cardStyles.length], pal, u, rng); texts.push(s); }
     });
-    st.faces = faces;
+    st.faces = faces; st.texts = texts; st.tiles = strips;
   }
 
   const COMPS = { collage, scrapbook, masonry, cover, arches, booth };
-  const COMP_NAMES = { collage: "The Moodboard", scrapbook: "Dear Diary", masonry: "The Exhibit", cover: "Cover Story", arches: "Arches", booth: "Photo Booth" };
+  const COMP_NAMES = { collage: "Moodboard", scrapbook: "Diary", masonry: "Gallery wall", cover: "Cover Story", arches: "Arches", booth: "Photo Booth" };
 
   function avgColour(img) {
     const c = document.createElement("canvas"); c.width = c.height = 8; const g = c.getContext("2d"); g.drawImage(img, 0, 0, 8, 8);
@@ -932,7 +1053,10 @@
       W, H, rng, pal, look, u, land, word: spec.word, areas: spec.areas, photos: (spec.photos || []).filter(p => p && p.img),
       text: textPlan(spec, trng, look), motifs, bgSpec, quiet: spec.quiet, motif: rng.pick(motifs.slice(0, Math.max(1, motifs.length - 10))) || "sparkle", slots: []
     };
+    st.affUsed = new Set();
     (COMPS[spec.comp] || collage)(ctx, st);
+    charm(ctx, st, st.faces || [], st.texts || [], st.tiles || []);
+    ensureAffs(ctx, st);
     return { slots: st.slots.map((s, i) => ({ hit: s.hit, photo: s.photo, index: i })), faces: st.faces || [] };
   }
 
