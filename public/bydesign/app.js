@@ -196,7 +196,7 @@
   const needsTrad = () => S.areas.includes("love") || S.areas.includes("faith");
 
   const FIELDS = { name: "f-name", word: "f-word", wish: "f-wish", outcome: "f-outcome", obstacle: "f-obstacle", if: "f-if", then: "f-then" };
-  const REQUIRED = { "s-welcome": ["name"], "s-word": ["word"], "s-wish": ["wish"], "s-outcome": ["outcome"], "s-obstacle": ["obstacle"], "s-plan": ["if", "then"] };
+  const REQUIRED = { "s-welcome": ["name"], "s-word": ["word"], "s-wish": ["wish"], "s-outcome": ["outcome"], "s-obstacle": ["obstacle"], "s-plan": ["then"] };
   function valid(id) {
     let ok = true;
     (REQUIRED[id] || []).forEach((k) => {
@@ -294,7 +294,9 @@
   function mixedFor(a) {
     const rng = E.R(S.seed ^ E.hash(a));
     const rr = (lists) => { const out = []; for (let i = 0; ; i++) { let any = false; lists.forEach((l) => { if (l[i]) { out.push(l[i]); any = true; } }); if (!any) return out; } };
-    const byQ = {}; BANK.filter((b) => b.a === a && allowed(b)).forEach((b) => { const k = (b.q || "") + "|" + (b.s || ""); (byQ[k] = byQ[k] || []).push(b); });
+    const KIND = [[/car|g-wagon/i, "car"], [/wedding|bride|nikah|kamu/i, "wedding"], [/proposal|engagement/i, "proposal"], [/date night|couple luxury aesthetics/i, "date"], [/first class|private jet|yacht aesthetic/i, "jet"], [/gym|pilates|tennis|activewear|fit black/i, "fit"], [/eating|lunch|breakfast|juice/i, "food"]];
+    const kindOf = (b) => { const q = b.q || ""; const k = KIND.find(([r]) => r.test(q)); return k ? k[1] : q + "|" + (b.s || ""); };
+    const byQ = {}; BANK.filter((b) => b.a === a && allowed(b)).forEach((b) => { const k = kindOf(b); (byQ[k] = byQ[k] || []).push(b); });
     return rr(rng.shuffle(Object.values(byQ).map((l) => rng.shuffle(l))));
   }
   function renderPick() {
@@ -311,7 +313,7 @@
     pickCount();
     $("#pick-next").textContent = pickIdx < S.areas.length - 1 ? `Next: ${AREAS[S.areas[pickIdx + 1]].label}` : "Next";
   }
-  function pickCount() { const a = S.areas[pickIdx]; const n = (S.picks[a] || []).length + uploadsFor(a).length; $("#pick-count").textContent = n ? `${n} of ${MAX_PICKS} chosen` : `Pick up to ${MAX_PICKS}, or we'll choose`; }
+  function pickCount() { const a = S.areas[pickIdx]; const n = (S.picks[a] || []).length + uploadsFor(a).length; $("#pick-count").textContent = n ? `${n} of ${MAX_PICKS}` : `Pick up to ${MAX_PICKS}`; }
   $("#pick-grid").addEventListener("click", async (e) => {
     const a = S.areas[pickIdx];
     const del = e.target.closest("[data-del]");
@@ -368,16 +370,32 @@
   }
 
   // ---------------- feelings and affirmations ----------------
-  // chips in two groups: words for her themes, then more words
-  function chipGroups(themed, general, own, chosen) {
-    const first = own.concat(themed.filter((x) => !own.includes(x)));
-    const rest = general.filter((x) => !first.includes(x)).concat(chosen.filter((x) => !first.includes(x) && !general.includes(x)));
-    const chip = (w) => `<button class="chip ${chosen.includes(w) ? "on" : ""}" data-w="${esc(w)}">${esc(w)}</button>`;
-    return `<p class="group">For your themes</p>` + first.map(chip).join("") + `<p class="group">More</p>` + rest.map(chip).join("");
+  // Words and affirmations sit in folding sections, one per part of her life, so nothing needs long scrolling.
+  const openSec = { f: new Set(), a: new Set() };
+  function accordion(kind, chosen, own) {
+    const secs = S.areas.map((a) => {
+      const t = (window.THEMES || {})[a] || {}; let l = (t[kind] || []).slice();
+      if (kind === "a" && a === "faith") { const sel = S.trad.faith || ["all"]; ["christian", "muslim"].forEach((k) => { if (sel.includes(k) || sel.includes("all")) l = (t[k] || []).concat(l); }); }
+      return { key: a, title: AREAS[a].label, items: l };
+    });
+    const mine = own.filter(Boolean); if (mine.length) secs.unshift({ key: "own", title: "Yours", items: mine });
+    const shown = new Set(secs.flatMap((x) => x.items));
+    secs.push({ key: "more", title: "More", items: (kind === "f" ? window.FEELINGS : window.AFFIRMATIONS).filter((w) => !shown.has(w)) });
+    const open = openSec[kind]; if (!open.size && secs[0]) open.add(secs[0].key);
+    return secs.map((sec) => {
+      const n = sec.items.filter((w) => chosen.includes(w)).length; const isOpen = open.has(sec.key);
+      return `<div class="acc ${isOpen ? "open" : ""}"><button class="acc-h" data-sec="${sec.key}"><span>${esc(sec.title)}</span><em>${n ? n + " chosen" : ""}</em><i></i></button>` +
+        (isOpen ? `<div class="acc-b">${sec.items.map((w) => `<button class="chip ${chosen.includes(w) ? "on" : ""}" data-w="${esc(w)}">${esc(w)}</button>`).join("")}</div>` : "") + `</div>`;
+    }).join("");
   }
+  [["#feel-chips", "f"], ["#aff-chips", "a"]].forEach(([sel, kind]) => $(sel).addEventListener("click", (e) => {
+    const h = e.target.closest(".acc-h"); if (!h) return; e.stopImmediatePropagation();
+    const k = h.dataset.sec; const o = openSec[kind]; if (o.has(k)) o.delete(k); else o.add(k);
+    kind === "f" ? renderFeel() : renderAff();
+  }, true));
   function renderFeel() {
     if (!S.feelings) S.feelings = themeList("f").slice(0, 4);
-    $("#feel-chips").innerHTML = chipGroups(themeList("f"), window.FEELINGS, S.ownFeel || [], S.feelings);
+    $("#feel-chips").innerHTML = accordion("f", S.feelings, S.ownFeel || []);
     $("#feel-next").disabled = false;
   }
   $("#feel-chips").addEventListener("click", (e) => {
@@ -388,11 +406,11 @@
   $("#feel-add").addEventListener("click", () => {
     const v = $("#feel-own").value.trim(); if (!v) return;
     S.ownFeel = [v].concat((S.ownFeel || []).filter((x) => x !== v)); if (!S.feelings.includes(v)) { if (S.feelings.length >= 6) S.feelings.pop(); S.feelings.unshift(v); }
-    $("#feel-own").value = ""; save(); renderFeel();
+    openSec.f.add("own"); $("#feel-own").value = ""; save(); renderFeel();
   });
   function renderAff() {
     if (!S.affirmations) S.affirmations = themeList("a").slice(0, 2);
-    $("#aff-chips").innerHTML = chipGroups(themeList("a"), window.AFFIRMATIONS, S.ownAff || [], S.affirmations);
+    $("#aff-chips").innerHTML = accordion("a", S.affirmations, S.ownAff || []);
     $("#aff-next").disabled = false;
   }
   $("#aff-chips").addEventListener("click", (e) => {
@@ -403,7 +421,7 @@
   $("#aff-add").addEventListener("click", () => {
     const v = $("#aff-own").value.trim(); if (!v) return;
     S.ownAff = [v].concat((S.ownAff || []).filter((x) => x !== v)); if (!S.affirmations.includes(v)) { if (S.affirmations.length >= 6) S.affirmations.pop(); S.affirmations.unshift(v); }
-    $("#aff-own").value = ""; save(); renderAff();
+    openSec.a.add("own"); $("#aff-own").value = ""; save(); renderAff();
   });
   ["feel-own", "aff-own"].forEach((id) => $("#" + id).addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); $(id === "feel-own" ? "#feel-add" : "#aff-add").click(); } }));
   function esc(s) { return String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]); }
@@ -658,7 +676,7 @@
 
   const ENTER = {
     "s-word": drawWordPreview,
-    "s-plan": () => { if (!S.if.trim() && S.obstacle.trim()) { let o = S.obstacle.trim().replace(/[.!]$/, ""); if (!/^(I|I'm|My)\b/.test(o)) o = o.charAt(0).toLowerCase() + o.slice(1); S.if = o; $("#f-if").value = S.if; $("#f-if").dispatchEvent(new Event("input")); } },
+    "s-plan": () => { S.if = S.obstacle.trim().replace(/[.!]$/, ""); $("#f-if").value = S.if; save(); $("#plan-obstacle").textContent = S.if ? `“${S.if}”` : ""; },
     "s-areas": renderAreas,
     "s-trad": renderTrad,
     "s-pick": renderPick,

@@ -1,8 +1,8 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<meta charset="utf-8">
 <base href="/bydesign/">
+<meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#2B2D20">
 <title>By Design · Becoming HER 2026</title>
@@ -26,8 +26,7 @@
 <section class="screen" id="s-welcome" data-step="0">
   <p class="kicker">Becoming HER 2026 · By Design</p>
   <h1>Build your 2027 vision board.</h1>
-  <p class="help">In about ten minutes you'll choose a word for your year, the parts of your life you're growing into, the photos that feel like you and the words you want to live by. We'll turn it into a beautiful board for your lock screen and your laptop, so you see your year every time you pick up your phone.</p>
-  <p class="help small">Everything you type and upload stays on your phone.</p>
+  <p class="help">Your word, your photos, your affirmations. Made into a board for your lock screen.</p>
   <label class="field">First name
     <input id="f-name" maxlength="30" autocomplete="given-name" placeholder="Your first name">
   </label>
@@ -38,7 +37,6 @@
 <section class="screen" id="s-word" data-step="1">
   <p class="kicker">Your word for 2027</p>
   <h2>One word for what you want 2027 to be.</h2>
-  <p class="help">It goes at the heart of your board, with 2027 under it.</p>
   <label class="field"><span class="sr">Your word</span>
     <input id="f-word" maxlength="14" autocapitalize="words" placeholder="e.g. Abundance">
     <span class="count" data-for="f-word"></span>
@@ -65,18 +63,15 @@
 <section class="screen" id="s-obstacle" data-step="4">
   <p class="kicker">Obstacle</p>
   <h2>What habit or fear inside you is most likely to get in the way?</h2>
-  <p class="help">This shapes your plan. It isn't printed on your board unless you choose to show it.</p>
   <label class="field"><span class="sr">Your obstacle</span><textarea id="f-obstacle" maxlength="60" rows="2"></textarea><span class="count" data-for="f-obstacle"></span></label>
   <button class="btn primary next">Next</button>
 </section>
 
 <section class="screen" id="s-plan" data-step="5">
   <p class="kicker">Plan</p>
-  <h2>When that shows up, what will you do?</h2>
-  <p class="help">Keep it small and specific, something you can do in that very moment.</p>
-  <label class="field">When
-    <textarea id="f-if" maxlength="60" rows="2" placeholder="e.g. I start doubting myself before a meeting"></textarea><span class="count" data-for="f-if"></span>
-  </label>
+  <p class="obst" id="plan-obstacle"></p>
+  <h2>When that gets in the way, what will you do?</h2>
+  <label class="field" hidden><textarea id="f-if" maxlength="60" rows="1"></textarea></label>
   <label class="field">I will
     <textarea id="f-then" maxlength="70" rows="2" placeholder="e.g. write down one thing I know I'm good at"></textarea><span class="count" data-for="f-then"></span>
   </label>
@@ -86,7 +81,7 @@
 <section class="screen" id="s-areas" data-step="6">
   <p class="kicker">Your year in pictures</p>
   <h2>Which parts of your life is 2027 about?</h2>
-  <p class="help">Pick as many as feel true. If you pick just one or two, we'll add a few close photos so your board still feels full.</p>
+  <p class="help">Pick as many as you like.</p>
   <div id="area-tiles" class="tiles"></div>
   <button class="btn primary next" id="areas-next" disabled>Next</button>
 </section>
@@ -94,22 +89,19 @@
 <section class="screen" id="s-trad" data-step="6">
   <p class="kicker">Make it yours</p>
   <div id="trad-love" hidden>
-    <h2>Which wedding do you see for yourself?</h2>
-    <p class="help">Pick all that fit.</p>
+    <h2>Your wedding</h2>
     <div class="chips" data-group="love"></div>
   </div>
   <div id="trad-faith" hidden>
-    <h2>Which feels like you?</h2>
+    <h2>Your faith</h2>
     <div class="chips" data-group="faith"></div>
   </div>
-  <p class="help small">Your answer stays on your phone. It's only used to choose your photos.</p>
   <button class="btn primary next">Next</button>
 </section>
 
 <section class="screen" id="s-pick" data-step="7">
   <p class="kicker" id="pick-kicker">Choose your photos</p>
   <h2 id="pick-title">Tap the photos you love</h2>
-  <p class="help">Pick up to 4 that feel like you, add your own, or let us choose.</p>
   <div class="pickbar"><span id="pick-count">0 picked</span><button class="btn small ghost" id="pick-auto">Choose for me</button></div>
   <div id="pick-grid" class="grid"></div>
   <input type="file" id="upload" accept="image/*" multiple hidden>
@@ -118,8 +110,8 @@
 
 <section class="screen" id="s-feel" data-step="8">
   <p class="kicker">How you want to feel</p>
-  <h2>Which words do you want to live in 2027?</h2>
-  <p class="help">Pick 3 to 6. They go on your board in their own styles. If you pick fewer than 4, we'll add ones that match your themes.</p>
+  <h2>Words for how you want to feel</h2>
+  <p class="help">Pick up to 6.</p>
   <div id="feel-chips" class="chips"></div>
   <label class="field">Add your own word<input id="feel-own" maxlength="16" placeholder="e.g. Ìtẹ́lọ́rùn"></label>
   <button class="btn small" id="feel-add">Add</button>
@@ -128,8 +120,8 @@
 
 <section class="screen" id="s-affirm" data-step="8">
   <p class="kicker">Your affirmations</p>
-  <h2>What do you want to tell yourself every time you pick up your phone?</h2>
-  <p class="help">Pick up to 6, or write your own. If you pick just one, we'll add one that matches your themes.</p>
+  <h2>What do you want to hear every time you pick up your phone?</h2>
+  <p class="help">Pick up to 6.</p>
   <div id="aff-chips" class="chips aff"></div>
   <label class="field">Write your own<input id="aff-own" maxlength="60" placeholder="e.g. I am the one they call"></label>
   <button class="btn small" id="aff-add">Add</button>
@@ -139,7 +131,7 @@
 <section class="screen" id="s-look" data-step="8">
   <p class="kicker">Your style</p>
   <h2>Which board feels like you?</h2>
-  <p class="help">These are made with your photos and words. Scroll to see them all.</p>
+  <p class="help">Made with your photos.</p>
   <div id="look-tiles" class="looks"></div>
   <button class="btn ghost" id="look-unsure">Not sure? Surprise me</button>
 </section>
@@ -207,6 +199,7 @@
 <script src="config.js"></script>
 <script src="looks.js"></script>
 <script src="art.js"></script>
+<script src="figures.js"></script>
 <script src="engine.js"></script>
 <script src="app.js"></script>
 </body>
