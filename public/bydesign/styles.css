@@ -61,7 +61,9 @@ main { max-width: 520px; margin: 0 auto; padding: 22px 18px calc(40px + var(--sa
 .ph.up b { font-size: 26px; line-height: 1; }
 .ph .x { position: absolute; top: 4px; left: 4px; width: 24px; height: 24px; border-radius: 50%; border: 0; background: rgba(0,0,0,0.6); color: #fff; font-size: 15px; line-height: 24px; padding: 0; cursor: pointer; }
 .ph .mine { position: absolute; left: 4px; bottom: 4px; background: var(--charcoal); color: #fff; font: 600 10px "Poppins"; padding: 2px 7px; border-radius: 999px; }
-#pick-next { position: sticky; bottom: calc(12px + var(--safe-b)); box-shadow: 0 6px 20px rgba(0,0,0,0.18); margin-top: 16px; }
+#pick-next { position: sticky; bottom: calc(12px + var(--safe-b)); box-shadow: 0 6px 20px rgba(0,0,0,0.18); margin-top: 16px; padding: 14px 28px; font-size: 15px; line-height: 1.3; white-space: normal; overflow-wrap: anywhere; min-height: 54px; }
+.btn { line-height: 1.3; overflow-wrap: anywhere; }
+.ctl-bg { border-color: var(--pink); color: var(--pink); }
 
 .looks { display: grid; grid-template-columns: repeat(2, 1fr); gap: 14px; }
 .look { border: 0; padding: 0; background: none; cursor: pointer; text-align: left; }
@@ -146,3 +148,9 @@ button { color: var(--ink); font-family: inherit; -webkit-appearance: none; appe
 .acc.open .acc-h i { transform: rotate(-135deg); margin-top: 4px; }
 .acc-b { display: flex; flex-wrap: wrap; gap: 8px; padding: 0 0 16px; }
 #aff-chips .chip { text-align: left; border-radius: 14px; font-size: 14.5px; }
+
+/* email step before download */
+.opt { font-weight: 400; color: var(--muted); }
+.fine { font-size: 12.5px; line-height: 1.45; color: var(--muted); margin: 4px 0 6px; }
+.linkbtn { background: none; border: 0; padding: 0; font: inherit; color: var(--pink); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+#gate .check { margin-bottom: 14px; }

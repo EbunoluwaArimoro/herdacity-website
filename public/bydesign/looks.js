@@ -153,7 +153,7 @@ window.STYLES = [
   { key: "cool-blue", name: "Cool Blue", feel: "Photo strips on icy blue and navy", look: "cobalt", comp: "booth", pal: 0 },
   { key: "kraft-journal", name: "Kraft Journal", feel: "Brown paper, tape and typewriter", look: "harvest", comp: "scrapbook", pal: 2, bg: "kraft" },
   { key: "olive-branch", name: "Olive Branch", feel: "Arches on olive, cream and gold", look: "emerald", comp: "arches", pal: 0 },
-  { key: "front-page", name: "Front Page", feel: "Bold headline, big colour photo", look: "gallery", comp: "cover", pal: 1 },
+  { key: "clean-slate", name: "Clean Slate", feel: "White arches, black ink, nothing extra", look: "gallery", comp: "arches", pal: 0 },
   { key: "plum-noir", name: "Plum Noir", feel: "Polaroids on deep plum", look: "cherry", comp: "scrapbook", pal: 0 },
   { key: "latte", name: "Latte", feel: "Photo strips on warm latte", look: "harvest", comp: "booth", pal: 1 }
 ];

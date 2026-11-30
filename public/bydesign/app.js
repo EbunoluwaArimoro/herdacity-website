@@ -537,12 +537,15 @@
   // Colours: small previews of HER board in each colour option, so she sees exactly what she gets
   let colourToken = 0;
   async function openColours() {
-    sheetMode = "colours"; $("#sheet-title").textContent = "Choose your colours";
+    sheetMode = "colours"; $("#sheet-title").textContent = "Choose your background";
     const L = LOOKS[S.look]; const t = ++colourToken;
     const st = (window.STYLES || []).find((x) => x.key === S.style);
     const orig = st ? { key: st.bg || "look" } : { key: "look" };
-    const opts = [{ id: "orig", name: "Original colours", pal: st ? st.pal : S.pal, background: orig }]
-      .concat(window.BACKGROUNDS.filter((b) => b.key !== "look" && b.key !== orig.key).map((b) => ({ id: "bg:" + b.key, name: b.name, pal: S.pal, background: { key: b.key } })));
+    const bgs = window.BACKGROUNDS.filter((b) => b.key !== "look" && b.key !== orig.key);
+    // her own photo first, so nobody misses it
+    bgs.sort((a, b) => (b.key === "photo") - (a.key === "photo"));
+    const opts = [{ id: "orig", name: "Original", pal: st ? st.pal : S.pal, background: orig }]
+      .concat(bgs.map((b) => ({ id: "bg:" + b.key, name: b.key === "photo" ? "Use my photo" : b.name, pal: S.pal, background: { key: b.key } })));
     const isOrig = (S.background || {}).key === orig.key || (!S.background && orig.key === "look");
     const curId = isOrig ? "orig" : "bg:" + (S.background || {}).key;
     $("#sheet-grid").innerHTML = opts.map((o) => `<button class="ph colopt ${o.id === curId ? "on" : ""}" data-col="${o.id}"><canvas width="10" height="20"></canvas><span class="bgname">${o.name}</span></button>`).join("");
@@ -637,14 +640,39 @@
   $("#to-save").addEventListener("click", () => go("s-save"));
 
   // ---------------- opt-in ----------------
-  $("#optin").addEventListener("change", (e) => { $("#email-field").hidden = !e.target.checked; if (e.target.checked) $("#f-email").focus(); });
-  $("#done").addEventListener("click", () => {
-    if ($("#optin").checked) {
-      const email = $("#f-email").value.trim();
-      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { const f = $("#email-field"); f.classList.remove("err"); void f.offsetWidth; f.classList.add("err"); return; }
-      queueOptin({ name: S.name.trim(), email, consent: true, ts: new Date().toISOString(), source: "By Design · Becoming HER 2026" });
+  // Her email unlocks the download once per device. A second phone or laptop asks again, and its device is recorded.
+  const MEKEY = "bydesign.me", DEVKEY = "bydesign.device";
+  const validEmail = (v) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v);
+  function me() { try { return JSON.parse(localStorage.getItem(MEKEY)); } catch (e) { return null; } }
+  function deviceId() {
+    let d = null; try { d = localStorage.getItem(DEVKEY); } catch (e) {}
+    if (!d) { d = Math.random().toString(36).slice(2, 8); try { localStorage.setItem(DEVKEY, d); } catch (e) {} }
+    return d;
+  }
+  function deviceLabel() { const u = navigator.userAgent; const k = /iPhone|iPad|iPod/.test(u) ? "iPhone" : /Android/.test(u) ? "Android" : "Computer"; return `${k} · ${deviceId()}`; }
+  function shake(f) { f.classList.remove("err"); void f.offsetWidth; f.classList.add("err"); }
+  function showSave() {
+    const m = me();
+    $("#gate").hidden = !!m; $("#saveblock").hidden = !m;
+    const line = $("#me-line"); line.textContent = "";
+    if (m) {
+      line.append(`Saving as ${m.email}. `);
+      const b = document.createElement("button"); b.className = "linkbtn"; b.id = "not-me"; b.textContent = "Not you?"; line.append(b);
     }
-    $("#done").hidden = true; $("#thanks").hidden = false;
+  }
+  $("#g-go").addEventListener("click", () => {
+    const email = $("#g-email").value.trim(), pname = $("#g-pname").value.trim(), pemail = $("#g-pemail").value.trim();
+    if (!validEmail(email)) { shake($("#g-email-f")); $("#g-email").focus(); return; }
+    if (pemail && !validEmail(pemail)) { shake($("#g-pemail-f")); $("#g-pemail").focus(); return; }
+    queueOptin({ name: S.name.trim(), email, partnerName: pname, partnerEmail: pemail, checkins: $("#g-checkins").checked, device: deviceLabel(), consent: true, ts: new Date().toISOString(), source: "By Design · Becoming HER 2026" });
+    try { localStorage.setItem(MEKEY, JSON.stringify({ email, ts: Date.now() })); } catch (e) {}
+    showSave();
+    window.scrollTo(0, 0);
+  });
+  $("#s-save").addEventListener("click", (e) => {
+    if (!e.target.closest("#not-me")) return;
+    const m = me(); try { localStorage.removeItem(MEKEY); } catch (err) {}
+    showSave(); if (m) $("#g-email").value = ""; $("#g-email").focus();
   });
   function queueOptin(rec) {
     let q = []; try { q = JSON.parse(localStorage.getItem(QKEY)) || []; } catch (e) {}
@@ -657,7 +685,7 @@
     for (const r of q) {
       try {
         // on herdacity.com the site's own /api/subscribe takes JSON; elsewhere a Google Apps Script URL takes plain text
-        if (C.OPTIN_URL.startsWith("/")) { const res = await fetch(C.OPTIN_URL, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ email: r.email, firstName: r.name, source: "bydesign" }) }); if (!res.ok) throw new Error("optin " + res.status); }
+        if (C.OPTIN_URL.startsWith("/")) { const res = await fetch(C.OPTIN_URL, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ email: r.email, firstName: r.name, source: "bydesign", partnerName: r.partnerName || "", partnerEmail: r.partnerEmail || "", checkins: !!r.checkins, device: r.device || "" }) }); if (!res.ok) throw new Error("optin " + res.status); }
         else await fetch(C.OPTIN_URL, { method: "POST", mode: "no-cors", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify(r) });
       } catch (e) { left.push(r); }
     }
@@ -686,7 +714,7 @@
     "s-refine": renderRefine,
     "s-feel": renderFeel,
     "s-affirm": renderAff,
-    "s-save": () => { (isIOS ? $("#how-ios") : $("#how-android")).open = isMobile; },
+    "s-save": () => { showSave(); (isIOS ? $("#how-ios") : $("#how-android")).open = isMobile; },
   };
 
   // in-app browsers (Instagram, Facebook, TikTok...) can't save images
