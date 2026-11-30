@@ -516,6 +516,7 @@
   }
   function charm(ctx, st, faces, texts, tiles) {
     const { rng, u, W, H, land, pal, comp } = st;
+    if (st.noCharm) return; // Cover Girl and The Edit stay clean, with no line drawings
     if (comp === "cover" || comp === "collage") return; // these are full of photos, like the Harvest phone board
     const bg = (comp === "scrapbook" || comp === "arches") ? pal.bgPaper : pal.bg;
     const ink = isDark(bg) ? hexA("#ffffff", 0.88) : hexA(pal.ink, 0.85);
@@ -933,6 +934,58 @@
     st.faces = faces; st.texts = texts; st.tiles = [];
   }
 
+
+  // ---------- The Edit: one full-bleed photo, a tall condensed word, sharp frameless prints, nothing else ----------
+  function edit(ctx, st) {
+    const { W, H, rng, pal, look, u, land } = st; const T = st.text;
+    paintBg(ctx, st, pal.bgPaper);
+    const ink = textOn(pal.bgPaper, pal);
+    const faces = [], texts = [];
+    const big = st.photos.filter(p => !p.small); const pool = big.length ? big : st.photos.slice();
+    const fa = p => Math.max(0, ...(p.faces || []).map(f => f[2] * f[3]));
+    const score = p => (fa(p) > 0.006 && fa(p) < 0.08 ? 4 : 0) + ((p.faces || []).length > 2 ? -1 : 0) + ((p.img.naturalHeight || p.img.height) > (p.img.naturalWidth || p.img.width) ? 0.5 : 0);
+    const hero = pool.slice().sort((a, b) => score(b) - score(a))[0];
+    const rest = st.photos.filter(p => p !== hero);
+    const put = (r, p) => { if (!p) return; const f = photoTile(ctx, r, p, look, pal, u, rng); faces.push(...f); st.slots.push({ hit: r, photo: p }); };
+    const word = (st.word || "2027").toLocaleUpperCase(); const wfam = famFor(word, "League Gothic");
+    const affs = T.affs.slice(0, 2); const feel = T.feelings.slice(0, 4).map(s => s.toLocaleUpperCase());
+    const m = u * 6, gap = u * 1.4;
+    const small = (s, x, y, size, align, col, tr) => { ctx.save(); ctx.font = font("normal", 600, size, famFor(s, "Montserrat")); ctx.fillStyle = col; ctx.textBaseline = "alphabetic"; fillT(ctx, s, x, y, tr, align); ctx.restore(); };
+    const rule = (x, y, w) => { ctx.save(); ctx.fillStyle = ink; ctx.fillRect(x, y, w, Math.max(1, u * 0.22)); ctx.restore(); };
+    const affText = (x, y, w, hMax) => {
+      let yy = y;
+      affs.forEach((a) => {
+        const fam = famFor(a, "Playfair Display");
+        const ff = fit(ctx, a, w, hMax / 2, { fam, st: "italic", wt: 400, max: u * 3.6, min: u * 2.4, lh: 1.2 });
+        const hh = ff.lines.length * ff.lh; if (yy + hh > y + hMax) return;
+        drawFit(ctx, ff, x, yy, w, hh, "left", ink); texts.push({ x, y: yy, w, h: hh }); st.affUsed.add(a); yy += hh + u * 1.2;
+      });
+    };
+    if (!land) {
+      const heroR = { x: 0, y: 0, w: W, h: H * 0.47 }; put(heroR, hero);
+      const wy = H * 0.49, wh = H * 0.1; const tw = W - 2 * m;
+      const f = fit(ctx, word, tw, wh, { fam: wfam, wt: 400, max: wh, min: u * 6, single: true, lh: 1, track: 0.01 });
+      drawFit(ctx, f, m, wy, tw, wh, "left", ink, { base: 0.86 }); texts.push({ x: m, y: wy, w: tw, h: wh });
+      const ry = H * 0.605; rule(m, ry, tw); small("2027", W - m, ry + u * 3.2, u * 1.9, "right", ink, u * 0.6);
+      affText(m, ry + u * 1.6, tw * 0.74, H * 0.075);
+      const py = H * 0.69, ph = H * 0.21, pw = (tw - gap) / 2;
+      put({ x: m, y: py, w: pw, h: ph }, rest[0]); put({ x: m + pw + gap, y: py, w: pw, h: ph }, rest[1]);
+      if (feel.length) small(feel.join("   ·   "), W / 2, H * 0.94, u * 1.9, "center", ink, u * 0.5);
+    } else {
+      const heroR = { x: 0, y: 0, w: W * 0.5, h: H }; put(heroR, hero);
+      const x0 = W * 0.55, tw = W * 0.4;
+      const wy = H * 0.1, wh = H * 0.2;
+      const f = fit(ctx, word, tw, wh, { fam: wfam, wt: 400, max: wh, min: u * 6, single: true, lh: 1, track: 0.01 });
+      drawFit(ctx, f, x0, wy, tw, wh, "left", ink, { base: 0.86 }); texts.push({ x: x0, y: wy, w: tw, h: wh });
+      const ry = H * 0.335; rule(x0, ry, tw); small("2027", x0 + tw, ry + u * 3.4, u * 2, "right", ink, u * 0.6);
+      affText(x0, ry + u * 2, tw * 0.78, H * 0.14);
+      const py = H * 0.52, ph = H * 0.3, pw = (tw - gap) / 2;
+      put({ x: x0, y: py, w: pw, h: ph }, rest[0]); put({ x: x0 + pw + gap, y: py, w: pw, h: ph }, rest[1]);
+      if (feel.length) small(feel.join("   ·   "), x0, H * 0.9, u * 2, "left", ink, u * 0.5);
+    }
+    st.faces = faces; st.texts = texts; st.tiles = [];
+  }
+
   // ---------- Arches: photos in arched frames on calm paper ----------
   function archPath(ctx, x, y, w, h) { const r = w / 2; ctx.beginPath(); ctx.moveTo(x, y + h); ctx.lineTo(x, y + r); ctx.arc(x + r, y + r, r, Math.PI, 0); ctx.lineTo(x + w, y + h); ctx.closePath(); }
   function arches(ctx, st) {
@@ -1025,8 +1078,8 @@
     st.faces = faces; st.texts = texts; st.tiles = strips;
   }
 
-  const COMPS = { collage, scrapbook, masonry, cover, arches, booth };
-  const COMP_NAMES = { collage: "Moodboard", scrapbook: "Diary", masonry: "Gallery wall", cover: "Cover Story", arches: "Arches", booth: "Photo Booth" };
+  const COMPS = { collage, scrapbook, masonry, cover, arches, booth, edit };
+  const COMP_NAMES = { collage: "Moodboard", scrapbook: "Diary", masonry: "Gallery wall", cover: "Cover Story", arches: "Arches", booth: "Photo Booth", edit: "The Edit" };
 
   function avgColour(img) {
     const c = document.createElement("canvas"); c.width = c.height = 8; const g = c.getContext("2d"); g.drawImage(img, 0, 0, 8, 8);
@@ -1057,7 +1110,7 @@
     if (!motifs.length) motifs.push("leaf");
     const st = {
       W, H, rng, pal, look, u, land, word: spec.word, areas: spec.areas, photos: (spec.photos || []).filter(p => p && p.img),
-      text: textPlan(spec, trng, look), motifs, bgSpec, quiet: spec.quiet, motif: rng.pick(motifs.slice(0, Math.max(1, motifs.length - 10))) || "sparkle", slots: []
+      text: textPlan(spec, trng, look), motifs, bgSpec, quiet: spec.quiet, noCharm: spec.comp === "cover" || spec.comp === "edit", motif: rng.pick(motifs.slice(0, Math.max(1, motifs.length - 10))) || "sparkle", slots: []
     };
     st.affUsed = new Set();
     (COMPS[spec.comp] || collage)(ctx, st);
