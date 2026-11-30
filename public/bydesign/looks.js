@@ -47,6 +47,18 @@ window.LOOKS = {
     titles: ["editorial", "harvest"], frames: { white: 0.4, polaroid: 0.1 }, pins: 0, tape: 0.3, art: 0.7
   },
 
+  edit: {
+    name: "The Edit", feel: "Crisp white or black, black and white photos, sharp lines",
+    palettes: [
+      { name: "White", bg: "#ffffff", bgPaper: "#ffffff", cream: "#ffffff", taupe: "#e9e9e9", grey: "#e2e2e2", white: "#ffffff", sticky: "#f2f2f2", dark: "#0b0b0b", accent: "#0b0b0b", light: "#ffffff", ink: "#0b0b0b", line: "#0b0b0b", leaf: "#8f8f8f", tape: "#ececec" },
+      { name: "Black", bg: "#0b0b0b", bgPaper: "#0b0b0b", cream: "#161616", taupe: "#2a2a2a", grey: "#222222", white: "#ffffff", sticky: "#1c1c1c", dark: "#000000", accent: "#ffffff", light: "#ffffff", ink: "#0b0b0b", line: "#ffffff", leaf: "#8f8f8f", tape: "#2a2a2a" }
+    ],
+    grade: { bwShare: 1, contrast: 0.12 },
+    doodle: ["#0b0b0b"], comps: ["edit"], compWeights: [1],
+    cards: ["whiteCond", "creamSerif", "darkItalic", "greyType"], strips: ["darkSerif", "label", "whiteSerif", "tornBold"],
+    titles: ["editorial"], frames: { white: 0, polaroid: 0 }, pins: 0, tape: 0, art: 0
+  },
+
   harvest: {
     name: "Old Money", feel: "Espresso, cream and quiet wealth",
     palettes: [
@@ -153,7 +165,7 @@ window.STYLES = [
   { key: "cool-blue", name: "Cool Blue", feel: "Photo strips on icy blue and navy", look: "cobalt", comp: "booth", pal: 0 },
   { key: "kraft-journal", name: "Kraft Journal", feel: "Brown paper, tape and typewriter", look: "harvest", comp: "scrapbook", pal: 2, bg: "kraft" },
   { key: "olive-branch", name: "Olive Branch", feel: "Arches on olive, cream and gold", look: "emerald", comp: "arches", pal: 0 },
-  { key: "clean-slate", name: "Clean Slate", feel: "White arches, black ink, nothing extra", look: "gallery", comp: "arches", pal: 0 },
+  { key: "the-edit", name: "The Edit", feel: "Black and white, sharp lines, nothing extra", look: "edit", comp: "edit", pal: 0 },
   { key: "plum-noir", name: "Plum Noir", feel: "Polaroids on deep plum", look: "cherry", comp: "scrapbook", pal: 0 },
   { key: "latte", name: "Latte", feel: "Photo strips on warm latte", look: "harvest", comp: "booth", pal: 1 }
 ];

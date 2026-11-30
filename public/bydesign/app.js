@@ -558,7 +558,7 @@
     }
   }
   function openBgPhotos() {
-    sheetMode = "bgphoto"; $("#sheet-title").textContent = "Choose the photo for your background";
+    sheetMode = "bgphoto"; $("#sheet-title").textContent = "Pick a photo for your background";
     $("#sheet-grid").innerHTML = photoIds().map((id) => `<button class="ph" data-bgid="${id}"><img src="${UP[id] ? UP[id].url : `bank/thumb/${id}.webp`}" alt="" loading="lazy"></button>`).join("");
   }
   function openSwap(ph) {
@@ -656,7 +656,7 @@
     $("#gate").hidden = !!m; $("#saveblock").hidden = !m;
     const line = $("#me-line"); line.textContent = "";
     if (m) {
-      line.append(`Saving as ${m.email}. `);
+      line.append(`Unlocked with ${m.email}. `);
       const b = document.createElement("button"); b.className = "linkbtn"; b.id = "not-me"; b.textContent = "Not you?"; line.append(b);
     }
   }
